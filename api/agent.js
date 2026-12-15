@@ -61,7 +61,7 @@ async function post(model, body, key, ms) {
 }
 async function fail(r) { const d = await r.json().catch(() => ({})); const e = new Error((d.error && d.error.message) || "HTTP " + r.status); e.status = r.status; return e; }
 
-async function callFast(prompt, key) {
+async function callFast(prompt, key, media) {
   const t0 = Date.now(), left = () => 40000 - (Date.now() - t0);   // jamais plus de 40 s en tout
   const models = MEMO.fast ? [MEMO.fast, ...FAST.filter((x) => x !== MEMO.fast)] : FAST;
   const known = MEMO.fast, knownThink = MEMO.think;
@@ -72,7 +72,7 @@ async function callFast(prompt, key) {
       if (think === "minimal") gen.thinkingConfig = { thinkingLevel: "minimal" };
       let r;
       if (left() < 3000) { MEMO.fast = null; throw last || new Error("timeout"); }
-      try { r = await post(m, { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gen }, key, Math.min(25000, left())); }
+      try { r = await post(m, { contents: [{ role: "user", parts: media ? [{ text: prompt }, media] : [{ text: prompt }] }], generationConfig: gen }, key, Math.min(25000, left())); }
       catch (e) { last = e; break; }                                   // délai dépassé : modèle suivant
       if (r.ok) {
         MEMO.fast = m; MEMO.think = think;
@@ -144,6 +144,13 @@ export default async function handler(req, res) {
       const ride = ["Careem", "Uber", "Bolt"].includes(b.ride) ? b.ride : "Careem";
       const home = String(b.home || "").slice(0, 200);
       out = await callFast(CHAT(lang, now, tz, state, ride, home) + "\n\nThe user said:\n" + text, key);
+    } else if (b.action === "voice") {
+      const audio = String(b.audio || "");
+      if (!audio || audio.length > 4000000) return res.status(400).json({ error: "bad_audio" });
+      const ride = ["Careem", "Uber", "Bolt"].includes(b.ride) ? b.ride : "Careem";
+      const home = String(b.home || "").slice(0, 200);
+      out = await callFast(CHAT(lang, now, tz, state, ride, home) + "\n\nThe user's voice message is attached (audio). Listen carefully, understand it, and write what they said (corrected) in \"heard\".", key,
+        { inlineData: { mimeType: "audio/wav", data: audio } });
     } else if (b.action === "brief") {
       out = await callFast(BRIEF(lang, String(b.date || "").slice(0, 10), now, b.mode === "evening" ? "evening" : "morning") + "\n\nAgenda:\n" + state, key);
     } else if (b.action === "tts") {
