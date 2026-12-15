@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Haly</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFFFFF;--card:#FFFFFF;--ink:#1F1B16;--soft:#6F675C;--faint:#A9A092;--line:#E7DFD2;--acc:#C8582A;--acc2:#F3E3D7;--ok:#4D7A55}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+[dir=rtl] body,[dir=rtl] input,[dir=rtl] button,[dir=rtl] select{font-family:"IBM Plex Sans Arabic",Inter,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 20px calc(150px + env(safe-area-inset-bottom))}
+.serif{font-family:Newsreader,Georgia,serif}
+.top{display:flex;align-items:center;justify-content:space-between}
+.brand{font-family:Newsreader,Georgia,serif;font-size:24px;display:flex;align-items:center;gap:9px}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--acc);display:block}
+.icons{display:flex;gap:4px}
+.ib{width:42px;height:42px;border:0;background:none;border-radius:50%;display:grid;place-items:center;color:var(--ink);cursor:pointer}
+.ib.acc{color:var(--acc)}.ib.on{background:var(--acc2)}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:14px 0 4px}
+.tabs button{border:0;background:none;font:inherit;font-size:16px;color:var(--soft);padding:8px 0 10px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);font-weight:500;border-color:var(--acc)}
+.days{display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.dl{text-align:center}.dt{font-size:26px;line-height:1.2}
+.date{font-size:13px;color:var(--soft)}
+[dir=rtl] .days .ib svg{transform:scaleX(-1)}
+.sec{font-size:12px;letter-spacing:.4px;color:var(--soft);margin:20px 0 6px}
+.row{display:flex;gap:12px;align-items:flex-start;padding:8px 0}
+.circ{width:22px;height:22px;border-radius:50%;border:1.6px solid var(--faint);background:none;flex:none;padding:0;cursor:pointer;display:grid;place-items:center;margin-top:1px}
+.row.done .circ{background:var(--ok);border-color:var(--ok);color:#fff}
+.row.done .tx{color:var(--faint);text-decoration:line-through}
+.tm{width:46px;flex:none;color:var(--soft);font-variant-numeric:tabular-nums;font-size:15px;padding-top:1px}
+.tx{flex:1;min-width:0}
+.tx small{display:block;color:var(--soft);font-size:13px}
+.tx .prep{color:var(--acc)}
+.row.ride .tx{color:#993C1D}
+.empty{color:var(--soft);padding:18px 0;font-family:Newsreader,Georgia,serif;font-size:18px;line-height:1.45}
+.dock{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top,#fff 78%,rgba(255,255,255,0));padding:18px 16px calc(14px + env(safe-area-inset-bottom))}
+.dock .in{max-width:528px;margin:0 auto}
+.bub{background:#F4F2EE;border:0;border-radius:18px;padding:12px 14px;margin-bottom:10px;font-family:Newsreader,Georgia,serif;font-size:17px;line-height:1.45;position:relative}
+.bub .x{position:absolute;top:4px;inset-inline-end:6px;border:0;background:none;color:var(--faint);font-size:20px;cursor:pointer}
+.bub .heard{font-family:Inter,sans-serif;font-size:13px;color:var(--soft);margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-family:Inter,sans-serif}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none}
+.chip.acc{border-color:var(--acc);color:var(--acc)}
+.bar{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:6px 6px 6px 16px}
+[dir=rtl] .bar{padding:6px 16px 6px 6px}
+.bar input{flex:1;border:0;background:none;font:inherit;outline:none;min-width:0;color:var(--ink)}
+.mic{width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.mic.on{animation:pulse 1.1s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(200,88,42,.45)}100%{box-shadow:0 0 0 14px rgba(200,88,42,0)}}
+.dots{display:inline-flex;gap:4px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--faint);animation:bl 1s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes bl{50%{opacity:.25}}
+.sheet{position:fixed;inset:0;background:rgba(31,27,22,.3);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.panel{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+.panel h2{font-family:Newsreader,Georgia,serif;font-weight:500;margin:0 0 6px}
+label{display:block;font-size:13px;color:var(--soft);margin:14px 0 5px}
+select,.panel input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:9px;font:inherit;cursor:pointer;color:var(--soft)}
+.seg button.on{background:var(--ink);color:#fff}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font:inherit;width:100%;margin-top:16px;cursor:pointer;color:var(--ink)}
+.small{font-size:13px;color:var(--soft)}
+.brand i.hf{animation:hfp 1.6s infinite}@keyframes hfp{0%{box-shadow:0 0 0 0 rgba(200,88,42,.5)}100%{box-shadow:0 0 0 8px rgba(200,88,42,0)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><i></i><span id="agentName"></span></div>
+    <div class="icons">
+      <button class="ib acc" id="btnListen" aria-label="listen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+      <button class="ib" id="btnMenu" aria-label="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+    </div>
+  </div>
+  <div class="days">
+    <button class="ib" id="prevDay" aria-label="previous day"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>
+    <div class="dl"><div class="serif dt" id="dayTitle"></div><div class="date" id="dateLine"></div></div>
+    <button class="ib" id="nextDay" aria-label="next day"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></button>
+  </div>
+  <div id="agenda"></div>
+</div>
+
+<div class="dock"><div class="in">
+  <div class="bub" id="bub" hidden><button class="x" id="bubX" aria-label="close">×</button><div class="heard" id="heard"></div><div id="reply"></div><div class="chips" id="chips"></div></div>
+  <div class="bar">
+    <input id="ask" autocomplete="off" enterkeyhint="send">
+    <button class="mic" id="mic" aria-label="mic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  </div>
+</div></div>
+
+<div class="sheet" id="menu"><div class="panel">
+  <h2 id="mTitle"></h2>
+  <label id="lLang"></label><select id="setLang"></select>
+  <label id="lVoice"></label><div class="seg" id="setVoice"><button data-v="f"></button><button data-v="m"></button></div>
+  <label id="lHome"></label><input id="setHome" autocomplete="off">
+  <label id="lRide"></label><select id="setRide"><option>Careem</option><option>Uber</option><option>Bolt</option></select>
+  <label id="lHands"></label><div class="seg" id="setHands"><button data-h="0"></button><button data-h="1"></button></div>
+  <p class="small" id="handsNote"></p>
+  <button class="btn" id="btnAcct"></button>
+  <p class="small" id="privacy"></p>
+  <button class="btn" id="btnDel"></button>
+  <button class="btn" id="btnClose"></button>
+</div></div>
+<script src="/cloud.js"></script>
+<script>
+"use strict";
+/* ===== NOM DE L'AGENT : à changer seulement ici (et dans manifest.json) ===== */
+const NAME = { latin: "Haly", ar: "هالي",
+  wake: ["haly", "hailey", "haley", "hali", "halie", "hallie", "halley", "hayley", "هالي", "هيلي", "هايلي"] };   // ce que la reconnaissance vocale peut entendre
+const AGENT = NAME.latin;
+const NAMED = !/^\[/.test(NAME.latin);             // tant que le nom n'est pas choisi, pas de « Hey … »
+const DEMO = new URLSearchParams(location.search).has("demo");
+const LANGS = [
+  { c:"ar", name:"العربية", rec:"ar-AE", tts:"ar", rtl:true }, { c:"en", name:"English", rec:"en-US", tts:"en" },
+  { c:"fr", name:"Français", rec:"fr-FR", tts:"fr" }, { c:"es", name:"Español", rec:"es-ES", tts:"es" }, { c:"it", name:"Italiano", rec:"it-IT", tts:"it" } ];
+const T = {"fr": {"today": "Aujourd'hui", "tomorrow": "Demain", "yesterday": "Hier", "todo": "À faire", "tonight": "Ce soir", "planned": "Au programme", "late": "Pas encore fait", "notes": "À retenir", "empty": "Rien de prévu. Parle-moi de ta journée : je range tout.", "ask": "Écris ou parle à {N}…", "listening": "Je t'écoute…", "undo": "Annuler", "openMaps": "Trafic sur Google Maps", "openApp": "Ouvrir", "addCal": "Ajouter au calendrier", "calOk": "Ouvre le fichier pour l'ajouter à ton calendrier.", "copied": "Liste copiée : colle-la dans l'appli, vérifie, puis c'est toi qui paies.", "menu": "Réglages", "language": "Langue", "voice": "Voix", "female": "Femme", "male": "Homme", "home": "Ton adresse (pour les trajets)", "rideApp": "Appli de taxi", "privacy": "Je ne paie, ne réserve et n'envoie jamais rien sans toi.", "delAll": "Supprimer toutes mes données", "delSure": "Sûr ? Tout sera supprimé", "deleted": "Supprimé.", "close": "Fermer", "left": "restants", "refill": "bientôt fini", "medTime": "Heure du médicament", "timeNow": "C'est l'heure", "errBusy": "Trop de demandes. Attends une minute.", "errGen": "Je n'ai pas réussi. Réessaie.", "tookIt": "D'après le compte, tu l'as déjà pris aujourd'hui. Ne le reprends pas.", "notYet": "D'après le compte, tu ne l'as pas encore pris aujourd'hui.", "noMatch": "Le compte ne correspond pas : une prise a peut-être été oubliée un autre jour. En cas de doute, demande à ton pharmacien.", "needDose": "Dis-moi combien tu en prends par jour.", "undone": "C'est annulé.", "account": "Compte et rappels", "hands": "Mains libres", "on": "Oui", "off": "Non", "handsNote": "Quand l'appli est ouverte, dis « Hey {N} » : je t'écoute sans que tu touches le micro.", "handsNoName": "Disponible dès que le nom de l'agent sera choisi.", "handsNo": "Ce téléphone ne permet pas l'écoute ici.", "leaveNow": "C'est l'heure de partir"}, "en": {"today": "Today", "tomorrow": "Tomorrow", "yesterday": "Yesterday", "todo": "To do", "tonight": "Tonight", "planned": "Planned", "late": "Not done yet", "notes": "To remember", "empty": "Nothing planned. Tell me about your day: I'll sort it all.", "ask": "Type or talk to {N}…", "listening": "I'm listening…", "undo": "Cancel", "openMaps": "Traffic on Google Maps", "openApp": "Open", "addCal": "Add to calendar", "calOk": "Open the file to add it to your calendar.", "copied": "List copied: paste it in the app, check it, then you pay.", "menu": "Settings", "language": "Language", "voice": "Voice", "female": "Female", "male": "Male", "home": "Your address (for rides)", "rideApp": "Ride app", "privacy": "I never pay, book or send anything without you.", "delAll": "Delete all my data", "delSure": "Sure? Everything will be deleted", "deleted": "Deleted.", "close": "Close", "left": "left", "refill": "almost finished", "medTime": "Medicine time", "timeNow": "It's time", "errBusy": "Too many requests. Wait a minute.", "errGen": "That didn't work. Try again.", "tookIt": "According to the count, you already took it today. Don't take it again.", "notYet": "According to the count, you haven't taken it yet today.", "noMatch": "The count doesn't match: a dose may have been missed another day. If in doubt, ask your pharmacist.", "needDose": "Tell me how many you take per day.", "undone": "Cancelled.", "account": "Account & reminders", "hands": "Hands-free", "on": "On", "off": "Off", "handsNote": "When the app is open, say “Hey {N}”: I listen without you touching the mic.", "handsNoName": "Available as soon as the agent's name is chosen.", "handsNo": "This phone can't listen here.", "leaveNow": "Time to leave"}, "ar": {"today": "اليوم", "tomorrow": "غدًا", "yesterday": "أمس", "todo": "للإنجاز", "tonight": "هذا المساء", "planned": "البرنامج", "late": "لم يُنجز بعد", "notes": "للتذكّر", "empty": "لا شيء مخطط. حدّثني عن يومك وأنا أرتّب كل شيء.", "ask": "اكتب أو تكلّم مع {N}…", "listening": "أنا أسمعك…", "undo": "إلغاء", "openMaps": "الزحام على خرائط جوجل", "openApp": "افتح", "addCal": "أضف إلى التقويم", "calOk": "افتح الملف لإضافته إلى تقويمك.", "copied": "نُسخت القائمة: الصقها في التطبيق وراجعها، ثم أنت من يدفع.", "menu": "الإعدادات", "language": "اللغة", "voice": "الصوت", "female": "امرأة", "male": "رجل", "home": "عنوانك (للمشاوير)", "rideApp": "تطبيق التاكسي", "privacy": "لا أدفع ولا أحجز ولا أرسل شيئًا بدونك.", "delAll": "احذف كل بياناتي", "delSure": "متأكد؟ سيُحذف كل شيء", "deleted": "تم الحذف.", "close": "إغلاق", "left": "متبقية", "refill": "قارب على الانتهاء", "medTime": "وقت الدواء", "timeNow": "حان الوقت", "errBusy": "طلبات كثيرة. انتظر دقيقة.", "errGen": "لم أنجح. حاول مرة أخرى.", "tookIt": "حسب العدّ، أخذته اليوم. لا تأخذه مرة أخرى.", "notYet": "حسب العدّ، لم تأخذه بعد اليوم.", "noMatch": "العدّ لا يتطابق: ربما نُسيت جرعة في يوم آخر. إن شككت، اسأل الصيدلي.", "needDose": "قل لي كم تأخذ في اليوم.", "undone": "تم الإلغاء.", "account": "الحساب والتذكيرات", "hands": "بدون لمس", "on": "نعم", "off": "لا", "handsNote": "عندما يكون التطبيق مفتوحًا، قل «هاي {N}»: أسمعك دون أن تلمس الميكروفون.", "handsNoName": "متاح عندما يُختار اسم المساعد.", "handsNo": "هذا الهاتف لا يسمح بالاستماع هنا.", "leaveNow": "حان وقت الخروج"}, "es": {"today": "Hoy", "tomorrow": "Mañana", "yesterday": "Ayer", "todo": "Por hacer", "tonight": "Esta noche", "planned": "Programa", "late": "Aún sin hacer", "notes": "Para recordar", "empty": "Nada previsto. Cuéntame tu día: yo lo ordeno todo.", "ask": "Escribe o habla con {N}…", "listening": "Te escucho…", "undo": "Cancelar", "openMaps": "Tráfico en Google Maps", "openApp": "Abrir", "addCal": "Añadir al calendario", "calOk": "Abre el archivo para añadirlo a tu calendario.", "copied": "Lista copiada: pégala en la app, revísala y luego pagas tú.", "menu": "Ajustes", "language": "Idioma", "voice": "Voz", "female": "Mujer", "male": "Hombre", "home": "Tu dirección (para trayectos)", "rideApp": "App de taxi", "privacy": "Nunca pago, reservo ni envío nada sin ti.", "delAll": "Borrar todos mis datos", "delSure": "¿Seguro? Se borrará todo", "deleted": "Borrado.", "close": "Cerrar", "left": "quedan", "refill": "casi se acaba", "medTime": "Hora de la medicina", "timeNow": "Es la hora", "errBusy": "Demasiadas peticiones. Espera un minuto.", "errGen": "No lo he conseguido. Inténtalo otra vez.", "tookIt": "Según la cuenta, ya la tomaste hoy. No la tomes otra vez.", "notYet": "Según la cuenta, todavía no la has tomado hoy.", "noMatch": "La cuenta no cuadra: quizá se olvidó una toma otro día. Si dudas, pregunta a tu farmacéutico.", "needDose": "Dime cuántas tomas al día.", "undone": "Cancelado.", "account": "Cuenta y recordatorios", "hands": "Manos libres", "on": "Sí", "off": "No", "handsNote": "Con la app abierta, di «Hey {N}»: te escucho sin que toques el micro.", "handsNoName": "Disponible en cuanto se elija el nombre del agente.", "handsNo": "Este teléfono no puede escuchar aquí.", "leaveNow": "Hora de salir"}, "it": {"today": "Oggi", "tomorrow": "Domani", "yesterday": "Ieri", "todo": "Da fare", "tonight": "Stasera", "planned": "In programma", "late": "Non ancora fatto", "notes": "Da ricordare", "empty": "Niente in programma. Raccontami la tua giornata: metto tutto in ordine.", "ask": "Scrivi o parla con {N}…", "listening": "Ti ascolto…", "undo": "Annulla", "openMaps": "Traffico su Google Maps", "openApp": "Apri", "addCal": "Aggiungi al calendario", "calOk": "Apri il file per aggiungerlo al calendario.", "copied": "Lista copiata: incollala nell'app, controllala, poi paghi tu.", "menu": "Impostazioni", "language": "Lingua", "voice": "Voce", "female": "Donna", "male": "Uomo", "home": "Il tuo indirizzo (per i tragitti)", "rideApp": "App taxi", "privacy": "Non pago, non prenoto e non invio mai niente senza di te.", "delAll": "Cancella tutti i miei dati", "delSure": "Sicuro? Verrà cancellato tutto", "deleted": "Cancellato.", "close": "Chiudi", "left": "rimaste", "refill": "quasi finita", "medTime": "Ora della medicina", "timeNow": "È l'ora", "errBusy": "Troppe richieste. Aspetta un minuto.", "errGen": "Non ci sono riuscito. Riprova.", "tookIt": "Secondo il conto, l'hai già presa oggi. Non riprenderla.", "notYet": "Secondo il conto, non l'hai ancora presa oggi.", "noMatch": "Il conto non torna: forse una dose è stata dimenticata un altro giorno. Se hai dubbi, chiedi al farmacista.", "needDose": "Dimmi quante ne prendi al giorno.", "undone": "Annullato.", "account": "Account e promemoria", "hands": "Mani libere", "on": "Sì", "off": "No", "handsNote": "Con l'app aperta, di' «Hey {N}»: ti ascolto senza che tocchi il microfono.", "handsNoName": "Disponibile appena sarà scelto il nome dell'agente.", "handsNo": "Questo telefono non può ascoltare qui.", "leaveNow": "È ora di partire"}};
+
+const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+             set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} if (window.Cloud) Cloud.changed(); } };
+const S = Object.assign({ lang:(navigator.language || "fr").slice(0, 2), voice:"f", home:"", ride:"Careem" }, LS.get("lio", {}));
+if (!T[S.lang]) S.lang = "en";
+const save = () => LS.set("lio", { lang:S.lang, voice:S.voice, home:S.home, ride:S.ride, hands:!!S.hands });
+const $ = (id) => document.getElementById(id);
+const nm = () => (S.lang === "ar" && NAME.ar ? NAME.ar : NAME.latin);
+const t = (k) => String((T[S.lang] || T.en)[k] || T.en[k] || k).replace(/\{N\}/g, nm());
+const sep = () => (S.lang === "fr" ? " : " : ": ");
+const Lg = (c) => LANGS.find((l) => l.c === (c || S.lang)) || LANGS[1];
+const items = () => LS.get("lio_items", []), saveItems = (a) => LS.set("lio_items", a);
+const meds = () => LS.get("lio_meds", []), saveMeds = (a) => LS.set("lio_meds", a);
+const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+const todayIso = () => iso(new Date());
+const addDays = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+let day = todayIso();
+/* ---------- Voix ---------- */
+let voices = [];
+const loadVoices = () => { try { voices = speechSynthesis.getVoices() || []; } catch(e){} };
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+const FEM = /female|woman|zira|samantha|hoda|salma|zariyah|amira|laila|denise|amelie|hortense|helena|elvira|laura|monica|paulina|alice|elsa|federica|#female|-f-/i;
+const MAL = /\bmale\b|\bman\b|david|mark|hamed|naayf|shakir|tarik|henri|paul|pablo|alvaro|jorge|luca|diego|cosimo|#male|-m-/i;
+function pickVoice() {
+  const base = Lg().tts;
+  const list = voices.filter((v) => v.lang && v.lang.toLowerCase().replace("_","-").startsWith(base));
+  if (!list.length) return { v:null, pitch: S.voice === "m" ? 0.8 : 1.1 };
+  const want = S.voice === "m" ? MAL : FEM, avoid = S.voice === "m" ? FEM : MAL;
+  const exact = list.find((v) => want.test(v.name) && !(S.voice === "m" && FEM.test(v.name)));
+  if (exact) return { v:exact, pitch:1 };
+  return { v: list.find((v) => !avoid.test(v.name)) || list[0], pitch: S.voice === "m" ? 0.75 : 1.1 };
+}
+let speaking = false;
+function speak(text, onend) {
+  const done = () => { speaking = false; $("btnListen").classList.remove("on"); onend && onend(); };
+  if (!("speechSynthesis" in window) || !text) { done(); return; }
+  hfStop(); speechSynthesis.cancel(); speaking = true; $("btnListen").classList.add("on");
+  const chunks = String(text).match(/[^.!?؟\n]+[.!?؟]?/g) || [text];
+  const { v, pitch } = pickVoice();
+  let left = chunks.length;
+  const guard = setTimeout(done, 3000 + String(text).length * 90);
+  chunks.forEach((ch) => {
+    const u = new SpeechSynthesisUtterance(ch.trim());
+    if (v) u.voice = v; u.lang = v ? v.lang : Lg().rec; u.pitch = pitch; u.rate = 0.97;
+    u.onend = () => { if (--left === 0) { clearTimeout(guard); done(); } };
+    speechSynthesis.speak(u);
+  });
+}
+const stopSpeak = () => { try { speechSynthesis.cancel(); } catch(e){} speaking = false; $("btnListen").classList.remove("on"); };
+
+/* ---------- Écoute : toucher une fois, parler, toucher encore (ou se taire) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recOwner = null;
+let listenCtl = null;
+function listen(owner, lang, onText, onEnd) {
+  if (!SR) { onEnd && onEnd("", true); return; }
+  if (listenCtl && listenCtl.owner === owner) { listenCtl.finish(); return; }   // 2e toucher = fini
+  stopListen(); stopSpeak(); hfStop();
+  const ctl = { owner, base:"", text:"", gotSpeech:false, done:false, userStop:false, t0:Date.now(), lastRes:0, silence:null, guard:null };
+  listenCtl = ctl; recOwner = owner;
+  const end = (err) => {
+    if (ctl.done) return; ctl.done = true;
+    clearTimeout(ctl.silence); clearTimeout(ctl.guard);
+    try { rec && rec.abort(); } catch(e){}
+    rec = null; recOwner = null; if (listenCtl === ctl) listenCtl = null;
+    onEnd && onEnd(ctl.text.trim(), !!err);
+  };
+  ctl.finish = () => { ctl.userStop = true; try { rec && rec.stop(); } catch(e){} ctl.guard = setTimeout(() => end(), 900); };
+  const armSilence = () => { clearTimeout(ctl.silence); ctl.silence = setTimeout(() => ctl.finish(), 2000); };
+  const start = () => {
+    const r = new SR(); rec = r;
+    r.lang = lang; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+    r.onresult = (e) => {
+      let t = ""; for (const x of e.results) t += x[0].transcript;
+      ctl.text = (ctl.base + " " + t).replace(/\s+/g, " ").trim();
+      if (t.trim()) { ctl.gotSpeech = true; ctl.lastRes = Date.now(); armSilence(); }
+      onText && onText(ctl.text, true);
+    };
+    r.onerror = (e) => { if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) end(true); };
+    r.onend = () => {
+      if (ctl.done) return;
+      const tooEarly = !ctl.userStop && Date.now() - ctl.t0 < 30000 && (!ctl.gotSpeech || Date.now() - ctl.lastRes < 1800);
+      if (tooEarly) { ctl.base = ctl.text; try { start(); } catch(e) { end(); } return; }   // le téléphone a coupé trop tôt : on continue
+      end();
+    };
+    r.start();
+  };
+  try { start(); onText && onText("", true); } catch(e) { end(true); }
+}
+function stopListen() {
+  if (listenCtl) { listenCtl.done = true; clearTimeout(listenCtl.silence); clearTimeout(listenCtl.guard); listenCtl = null; }
+  if (rec) { try { rec.abort(); } catch(e){} } rec = null; recOwner = null;
+}
+
+
+/* ---------- Écran ---------- */
+const locale = () => ({ ar:"ar-AE", en:"en-GB", fr:"fr-FR", es:"es-ES", it:"it-IT" }[S.lang] || "en-GB");
+function dayLabel(d) {
+  const diff = daysBetween(todayIso(), d);
+  if (diff === 0) return t("today"); if (diff === 1) return t("tomorrow"); if (diff === -1) return t("yesterday");
+  const s = new Date(d + "T12:00:00").toLocaleDateString(locale(), { weekday:"long" }); return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function applyLang() {
+  const L = Lg(); document.documentElement.lang = L.c; document.documentElement.dir = L.rtl ? "rtl" : "ltr";
+  $("agentName").textContent = AGENT; document.title = AGENT; $("ask").placeholder = t("ask");
+  $("mTitle").textContent = t("menu"); $("lLang").textContent = t("language"); $("lVoice").textContent = t("voice");
+  $("lHome").textContent = t("home"); $("lRide").textContent = t("rideApp"); $("privacy").textContent = t("privacy");
+  $("btnDel").textContent = t("delAll"); $("btnClose").textContent = t("close");
+  $("lHands").textContent = t("hands"); $("btnAcct").textContent = t("account");
+  const [h0, h1] = $("setHands").querySelectorAll("button"); h0.textContent = t("off"); h1.textContent = t("on");
+  $("handsNote").textContent = !SR ? t("handsNo") : NAMED ? t("handsNote") : t("handsNoName");
+  const [f, m] = $("setVoice").querySelectorAll("button"); f.textContent = t("female"); m.textContent = t("male");
+}
+const check = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 4 4 10-10"/></svg>';
+function medLeft(m) { return m.total ? Math.max(0, m.total - (m.log || []).length * (m.per_day || 1)) : null; }
+function render() {
+  applyLang();
+  $("dayTitle").textContent = dayLabel(day);
+  $("dateLine").textContent = new Date(day + "T12:00:00").toLocaleDateString(locale(), { day:"numeric", month:"long", year:"numeric" });
+  const isToday = day === todayIso(), all = items(), box = $("agenda"); box.innerHTML = "";
+  const rows = [];   // {time, html, onTick, done, cls}
+  const mine = all.filter((x) => x.type !== "note" && (x.date || todayIso()) === day);
+  mine.forEach((x) => rows.push({ x, time: x.time || "", done: !!x.done, cls: x.type === "ride" ? "ride" : "",
+    text: x.title, sub: [x.type === "shopping" && x.items && x.items.length ? x.items.join(", ") : "", [x.people, x.place].filter(Boolean).join(" · ")].filter(Boolean).join(" — "), prep: x.prep,
+    tick: () => { saveItems(items().map((y) => y.id === x.id ? { ...y, done: !y.done } : y)); render(); } }));
+  meds().filter((m) => !m.start || m.start <= day).forEach((m) => {
+    const left = medLeft(m), taken = (m.log || []).includes(day), info = [left != null ? left + " " + t("left") : "", left != null && m.per_day && left / m.per_day <= 3 ? t("refill") : ""].filter(Boolean).join(" · ");
+    const tick = () => { saveMeds(meds().map((y) => { if (y.id !== m.id) return y; const s = new Set(y.log || []); s.has(day) ? s.delete(day) : s.add(day); return { ...y, log:[...s] }; })); render(); };
+    (m.times && m.times.length ? m.times : [""]).forEach((tm) => rows.push({ time: tm, done: taken, text: m.name, sub: info, tick, cls:"" }));
+  });
+  const late = isToday ? all.filter((x) => x.type !== "note" && !x.done && x.date && x.date < day) : [];
+  const free = rows.filter((r) => !r.time), timed = rows.filter((r) => r.time).sort((a, b) => a.time.localeCompare(b.time));
+  const notes = all.filter((x) => x.type === "note" && (x.date || "") >= addDays(day, -1) && (x.date || "") <= day);
+  if (!rows.length && !late.length) { box.innerHTML = `<div class="empty">${esc(t("empty"))}</div>`; }
+  const section = (title, list, showDate) => {
+    if (!list.length) return;
+    box.insertAdjacentHTML("beforeend", `<div class="sec">${esc(title)}</div>`);
+    list.forEach((r) => {
+      const el = document.createElement("div"); el.className = "row" + (r.done ? " done" : "") + (r.cls ? " " + r.cls : "");
+      el.innerHTML = `${r.tick ? `<button class="circ" aria-label="done">${r.done ? check : ""}</button>` : `<span style="width:22px;flex:none"></span>`}
+        ${r.time ? `<div class="tm">${esc(r.time)}</div>` : ""}<div class="tx">${esc(r.text)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}${r.prep ? `<small class="prep">${esc(r.prep)}</small>` : ""}${showDate ? `<small>${esc(dayLabel(r.date))}</small>` : ""}</div>`;
+      if (r.tick) el.querySelector(".circ").onclick = r.tick;
+      box.appendChild(el);
+    });
+  };
+  section(t("late"), late.map((x) => ({ text: x.title, date: x.date, time:"", tick: () => { saveItems(items().map((y) => y.id === x.id ? { ...y, done: true } : y)); render(); } })), true);
+  section(isToday ? t("tonight") : t("todo"), free);
+  section(t("planned"), timed);
+  section(t("notes"), notes.map((x) => ({ text: x.title })));
+}
+$("prevDay").onclick = () => { day = addDays(day, -1); render(); };
+$("nextDay").onclick = () => { day = addDays(day, 1); render(); };
+
+/* ---------- Bulle de l'agent ---------- */
+function bubble(heard, reply, chips) {
+  $("bub").hidden = false; $("heard").textContent = heard || ""; $("heard").hidden = !heard;
+  if (reply === null) $("reply").innerHTML = '<span class="dots"><i></i><i></i><i></i></span>'; else $("reply").textContent = reply || "";
+  const c = $("chips"); c.innerHTML = ""; (chips || []).forEach((el) => c.appendChild(el));
+}
+$("bubX").onclick = () => { stopSpeak(); $("bub").hidden = true; };
+function chip(label, opts) {
+  const el = document.createElement(opts && opts.href ? "a" : "button"); el.className = "chip" + (opts && opts.acc ? " acc" : ""); el.textContent = label;
+  if (opts && opts.href) { el.href = opts.href; el.target = "_blank"; el.rel = "noopener"; }
+  if (opts && opts.onclick) el.onclick = opts.onclick;
+  return el;
+}
+
+/* ---------- Ce que l'agent peut faire (opérations) ---------- */
+const LINKS = { maps:"https://www.google.com/maps", careem:"https://www.careem.com/", uber:"https://m.uber.com/", bolt:"https://bolt.eu/",
+  carrefour:"https://www.carrefouruae.com/", talabat:"https://www.talabat.com/uae", noon:"https://minutes.noon.com/", careem_quik:"https://www.careem.com/", instashop:"https://instashop.com/" };
+const NAMES = { maps:"Google Maps", careem:"Careem", uber:"Uber", bolt:"Bolt", carrefour:"Carrefour", talabat:"Talabat Mart", noon:"Noon Minutes", careem_quik:"Careem Quik", instashop:"InstaShop" };
+function checkCount(m, counted) {
+  if (!m.total || !m.per_day || !m.start) return t("needDose");
+  const d = daysBetween(m.start, todayIso()) + 1, taken = m.total - counted;   // jours depuis le premier jour, aujourd'hui compris
+  if (taken === d * m.per_day) return t("tookIt");
+  if (taken === (d - 1) * m.per_day) return t("notYet");
+  return t("noMatch");
+}
+const uid = () => "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function applyOps(ops) {
+  let all = items(), ms = meds(); const extra = [], chips = [];
+  (ops || []).forEach((o) => {
+    if (!o || !o.op) return;
+    if (o.op === "add" && o.item) all.push({ ...o.item, id: uid(), date: o.item.date || day, done: !!o.item.done });
+    else if (o.op === "done" || o.op === "undone") all = all.map((x) => x.id === o.id ? { ...x, done: o.op === "done" } : x);
+    else if (o.op === "update") all = all.map((x) => x.id === o.id ? { ...x, ...(o.fields || {}), id: x.id } : x);
+    else if (o.op === "delete") all = all.filter((x) => x.id !== o.id);
+    else if (o.op === "add_med" && o.med) ms.push({ id: uid(), name: o.med.name || "—", total: o.med.total || null, per_day: o.med.per_day || null, times: (o.med.times || []).filter((s) => /^\d{1,2}:\d{2}$/.test(s)).map((s) => s.padStart(5, "0")), start: o.med.start || todayIso(), log: [] });
+    else if (o.op === "med_taken") ms = ms.map((m) => m.id === o.id ? { ...m, log: [...new Set([...(m.log || []), todayIso()])] } : m);
+    else if (o.op === "med_count") { const m = ms.find((y) => y.id === o.id); if (m) { const r = checkCount(m, Number(o.counted)); extra.push(r); if (r === t("tookIt")) ms = ms.map((y) => y.id === m.id ? { ...y, log: [...new Set([...(y.log || []), todayIso()])] } : y); } }
+    else if (o.op === "ride") {
+      const app = (o.app || S.ride || "Careem"), date = o.date || day;
+      if (o.leave_at) all.push({ id: uid(), type:"ride", title: app + " → " + (o.to || ""), date, time: o.leave_at, prep: o.book_at ? "⏱ " + o.book_at : "" });
+      chips.push(chip(t("openMaps"), { acc:true, href: "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(o.to || "") + (S.home ? "&origin=" + encodeURIComponent(S.home) : "") }));
+      chips.push(chip(t("openApp") + " " + app, { href: LINKS[app.toLowerCase()] || LINKS.careem }));
+      if (o.book_at) chips.push(chip(t("addCal") + " " + o.book_at, { onclick: () => downloadIcs([{ uid: uid(), date, time: o.book_at, title: app + " → " + (o.to || ""), alarm: 0 }], "taxi") }));
+    }
+    else if (o.op === "open" && LINKS[o.target]) {
+      const href = o.target === "maps" && o.query ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(o.query) : LINKS[o.target];
+      chips.push(chip(t("openApp") + " " + NAMES[o.target], { acc:true, href, onclick: () => { if (o.query && o.target !== "maps") { try { navigator.clipboard.writeText(o.query); } catch(e){} setTimeout(() => sayLine(t("copied")), 300); } } }));
+    }
+    else if (o.op === "calendar") {
+      const ids = new Set(o.ids || []);
+      chips.push(chip(t("addCal"), { acc:true, onclick: () => { const ev = items().filter((x) => x.time && (ids.size ? ids.has(x.id) : (x.date || "") === day)).map((x) => ({ uid: x.id, date: x.date, time: x.time, title: x.title, note: x.prep, alarm: 15 }));
+        meds().forEach((m) => (m.times || []).forEach((tm, i) => ev.push({ uid: m.id + "-" + i, date: m.start, time: tm, title: t("medTime") + " — " + m.name, alarm: 0, daily: true })));
+        if (ev.length) downloadIcs(ev, "agenda"); } }));
+    }
+  });
+  saveItems(all); saveMeds(ms);
+  return { extra, chips };
+}
+function sayLine(s) { $("bub").hidden = false; $("reply").textContent = s; speak(s); }
+
+/* ---------- Calendrier du téléphone (.ics) ---------- */
+const icsEsc = (s) => String(s || "").replace(/[\\,;]/g, (m) => "\\" + m).replace(/\n/g, "\\n");
+function downloadIcs(evs, name) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//" + AGENT + "//EN"];
+  evs.filter((e) => e.date).forEach((e) => {
+    const d = e.date.replace(/-/g, "");
+    L.push("BEGIN:VEVENT","UID:" + e.uid + "@" + AGENT.toLowerCase(),"DTSTAMP:" + stamp);
+    if (e.time) L.push("DTSTART:" + d + "T" + e.time.replace(":", "") + "00", "DURATION:PT30M"); else L.push("DTSTART;VALUE=DATE:" + d);
+    if (e.daily) L.push("RRULE:FREQ=DAILY");
+    L.push("SUMMARY:" + icsEsc(e.title)); if (e.note) L.push("DESCRIPTION:" + icsEsc(e.note));
+    L.push("BEGIN:VALARM","TRIGGER:-PT" + (e.alarm || 0) + "M","ACTION:DISPLAY","DESCRIPTION:" + icsEsc(e.title),"END:VALARM","END:VEVENT");
+  });
+  L.push("END:VCALENDAR");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([L.join("\r\n")], { type:"text/calendar" })); a.download = name + ".ics";
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  sayLine(t("calOk"));
+}
+
+/* ---------- Parler à l'agent ---------- */
+const nowStr = () => { const d = new Date(); return iso(d) + " " + d.toTimeString().slice(0, 5) + " (" + d.toLocaleDateString("en-GB", { weekday:"long" }) + ")"; };
+function stateForAI() {
+  const from = addDays(todayIso(), -3);
+  return { viewing_day: day,
+    items: items().filter((x) => (x.date || "") >= from).slice(-80).map(({ id, type, title, date, time, done, place, people, items }) => ({ id, type, title, date, time, done: !!done, place, people, items })),
+    medicines: meds().map((m) => ({ id: m.id, name: m.name, total: m.total, per_day: m.per_day, times: m.times, start: m.start, pills_left: medLeft(m), taken_today: (m.log || []).includes(todayIso()) })) };
+}
+async function api(payload) {
+  if (DEMO) return demoApi(payload);
+  const r = await fetch("/api/agent", { method:"POST", headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({ lang:S.lang, ride:S.ride, now: nowStr(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, state: stateForAI(), ...payload }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) { const e = new Error(j.error || "error"); e.code = j.error; throw e; }
+  return j.result;
+}
+const errMsg = (e) => e && e.code === "busy" ? t("errBusy") : t("errGen");
+let busy = false;
+async function send(text) {
+  text = (text || "").trim(); if (!text || busy) return;
+  busy = true; stopSpeak(); $("ask").value = ""; bubble(text, null);
+  const before = { items: items(), meds: meds() };
+  try {
+    const r = await api({ action:"chat", text });
+    const { extra, chips } = applyOps(r.ops);
+    if ((r.ops || []).some((o) => ["add","done","undone","update","delete","add_med","med_taken","ride"].includes(o.op)))
+      chips.push(chip(t("undo"), { onclick: () => { saveItems(before.items); saveMeds(before.meds); render(); $("chips").innerHTML = ""; sayLine(t("undone")); } }));
+    const reply = [r.reply, ...extra].filter(Boolean).join(" ");
+    render(); bubble(text, reply, chips); speak(reply);
+  } catch (e) { bubble(text, errMsg(e)); }
+  busy = false;
+}
+$("ask").addEventListener("keydown", (e) => { if (e.key === "Enter") send($("ask").value); });
+$("mic").onclick = () => {
+  if (busy) return;
+  const typed = $("ask").value.trim();
+  if (typed && !listenCtl) { send(typed); return; }
+  $("mic").classList.add("on"); $("ask").placeholder = t("listening");
+  listen("main", Lg().rec, (txt) => { if (txt) $("ask").value = txt; },
+    (txt) => { $("mic").classList.remove("on"); $("ask").placeholder = t("ask"); if (txt) send(txt); });
+};
+
+/* ---------- Haut-parleur : l'agent lit la journée ---------- */
+$("btnListen").onclick = async () => {
+  if (speaking) { stopSpeak(); return; }
+  const evening = day === todayIso() && new Date().getHours() >= 17;
+  bubble("", null); $("btnListen").classList.add("on");
+  try { const r = await api({ action:"brief", mode: evening ? "evening" : "morning", date: day }); bubble("", r.speech); speak(r.speech); }
+  catch (e) {
+    const s = items().filter((x) => (x.date || "") === day && x.type !== "note" && !x.done).sort((a, b) => (a.time || "99").localeCompare(b.time || "99")).map((x) => (x.time ? x.time + ", " : "") + x.title).join(". ") || t("empty");
+    bubble("", s); speak(s);
+  }
+};
+
+/* ---------- Réglages ---------- */
+LANGS.forEach((l) => { const o = document.createElement("option"); o.value = l.c; o.textContent = l.name; $("setLang").appendChild(o); });
+function fillSettings() {
+  $("setLang").value = S.lang; $("setHome").value = S.home; $("setRide").value = S.ride;
+  $("setVoice").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.voice));
+  $("setHands").querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.h === "1") === !!S.hands));
+}
+$("btnMenu").onclick = () => { fillSettings(); $("menu").classList.add("on"); };
+$("btnClose").onclick = () => $("menu").classList.remove("on");
+$("menu").onclick = (e) => { if (e.target.id === "menu") $("menu").classList.remove("on"); };
+$("setLang").onchange = () => { S.lang = $("setLang").value; save(); render(); if (window.Cloud) Cloud.setLang(S.lang); };
+$("setHome").oninput = () => { S.home = $("setHome").value.trim(); save(); };
+$("setRide").onchange = () => { S.ride = $("setRide").value; save(); };
+$("setVoice").querySelectorAll("button").forEach((b) => (b.onclick = () => { S.voice = b.dataset.v; save(); fillSettings(); speak(t("today")); }));
+let armed = false;
+$("btnDel").onclick = () => {
+  if (!armed) { armed = true; $("btnDel").textContent = t("delSure"); setTimeout(() => { armed = false; $("btnDel").textContent = t("delAll"); }, 4000); return; }
+  if (window.Cloud) Cloud.deleteCloud();
+  ["lio_items", "lio_meds"].forEach((k) => localStorage.removeItem(k)); armed = false; $("btnDel").textContent = t("deleted"); render();
+};
+
+/* ---------- Rappels quand l'appli est ouverte (les vrais rappels : le calendrier) ---------- */
+const said = new Set();
+setInterval(() => {
+  const hm = new Date().toTimeString().slice(0, 5), d = todayIso();
+  items().filter((x) => !x.done && x.time === hm && (x.date || d) === d).forEach((x) => { if (!said.has(x.id + hm)) { said.add(x.id + hm); sayLine((x.type === "ride" ? t("leaveNow") : t("timeNow")) + sep() + x.title); } });
+  meds().forEach((m) => (m.times || []).forEach((tm) => { if (tm === hm && !(m.log || []).includes(d) && !said.has(m.id + tm + d)) { said.add(m.id + tm + d); sayLine(t("medTime") + sep() + m.name); } }));
+}, 30000);
+
+/* ---------- Démo (sans clé) ---------- */
+function demoApi(p) {
+  return new Promise((ok) => setTimeout(() => {
+    const td = todayIso(), tm = addDays(td, 1), txt = (p.text || "").toLowerCase(), st = stateForAI();
+    if (p.action === "brief") return ok({ speech: "Bonjour ! Aujourd'hui, réunion à 8 h : prends ton ordinateur avec le PowerPoint. Pars à 7 h 25 en Careem. À 10 h, appelle M. Tello, et à midi, déjeuner avec M. Hadibi. N'oublie pas ton médicament à 8 h." });
+    if (/reste|restent|left|\b1[0-9]\b/.test(txt) && st.medicines.length) { const n = parseInt((txt.match(/\d+/) || ["0"])[0], 10); return ok({ ops:[{ op:"med_count", id: st.medicines[0].id, counted: n }], reply:"J'ai compté avec toi." }); }
+    if (/partir|leave|quelle heure/.test(txt)) return ok({ ops:[{ op:"ride", to:"Business Bay, Dubai", arrive:"08:00", date: tm, travel_min:25, leave_at:"07:25", book_at:"07:15", app:"Careem" }], reply:"Le trajet prend environ 25 minutes à cette heure. Pars à 7 h 25, et réserve ton Careem vers 7 h 15. C'est une estimation : Google Maps te montre le trafic réel." });
+    if (/fini|terminé|finished/.test(txt)) { const pp = st.items.find((x) => /powerpoint/i.test(x.title) && x.type === "task"); return ok({ ops: pp ? [{ op:"done", id: pp.id }] : [], reply:"Bravo, je l'ai coché." }); }
+    if (/courses|panier/.test(txt) && !/demain/.test(txt)) return ok({ ops:[{ op:"open", target:"carrefour", query:"Lait, Épinards, Œufs" }], reply:"Je t'ai préparé la liste. Ouvre Carrefour, colle-la, vérifie le panier, puis c'est toi qui paies." });
+    ok({ reply:"J'ai tout noté. Ce soir : les courses et ton PowerPoint. Demain : réunion à 8 h, appel à 10 h et déjeuner à midi. Ton médicament est enregistré.", ops:[
+      { op:"add", item:{ type:"meeting", title:"Réunion : présenter le PowerPoint", date:tm, time:"08:00", place:"Business Bay, Dubai", prep:"Prends ton ordinateur avec le PowerPoint." } },
+      { op:"add", item:{ type:"task", title:"Préparer le PowerPoint", date:td } },
+      { op:"add", item:{ type:"call", title:"Appeler M. Tello (fournisseur)", date:tm, time:"10:00" } },
+      { op:"add", item:{ type:"meeting", title:"Déjeuner avec M. Hadibi", date:tm, time:"12:00" } },
+      { op:"add", item:{ type:"shopping", title:"Courses", date:td, items:["Lait","Épinards","Œufs"] } },
+      { op:"add", item:{ type:"note", title:"Bolt était trop cher aujourd'hui : demain, Careem.", date:td } },
+      { op:"add_med", med:{ name:"Médicament tension", total:18, per_day:1, times:["08:00"], start:td } } ] });
+  }, 600));
+}
+
+/* ---------- Mains libres : « Hey [nom] » quand l'appli est ouverte ---------- */
+let hf = null, hfT = null, hfBlocked = false;
+const norm = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u064B-\u0652\u0670]/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+function matchWake(raw) {
+  const n = " " + norm(raw) + " ";
+  for (const w of [NAME.latin, NAME.ar, ...(NAME.wake || [])].filter(Boolean).map(norm)) { const i = w ? n.indexOf(" " + w + " ") : -1; if (i >= 0) return { rest: n.slice(i + w.length + 1).trim() }; }
+  return null;
+}
+function chime() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .25); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .26); } catch(e){} }
+function hfStop() { clearTimeout(hfT); const r = hf; hf = null; document.querySelector(".brand i").classList.remove("hf"); if (r) { try { r.abort(); } catch(e){} } }
+function hfStart() {
+  if (!SR || !NAMED || !S.hands || hfBlocked || hf || listenCtl || busy || speaking || document.hidden || $("menu").classList.contains("on")) return;
+  const r = new SR(); hf = r; let last = "";
+  r.lang = Lg().rec; r.continuous = true; r.interimResults = true;
+  const act = () => { const m = matchWake(last); hfStop(); if (!m) return; chime();
+    if (m.rest.split(" ").filter(Boolean).length >= 3) send(m.rest); else $("mic").onclick(); };
+  r.onresult = (e) => { let fin = false; last = ""; for (const x of e.results) { last += x[0].transcript + " "; fin = x.isFinal; }
+    if (matchWake(last)) { clearTimeout(hfT); hfT = setTimeout(act, fin ? 0 : 1300); } };
+  r.onerror = (e) => { if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) hfBlocked = true; };
+  r.onend = () => { if (hf === r) { hf = null; document.querySelector(".brand i").classList.remove("hf"); } };
+  try { r.start(); document.querySelector(".brand i").classList.add("hf"); } catch(e) { hf = null; }
+}
+document.addEventListener("click", () => { hfBlocked = false; }, true);
+document.addEventListener("visibilitychange", () => { if (document.hidden) hfStop(); });
+setInterval(hfStart, 1200);
+$("setHands").querySelectorAll("button").forEach((b) => (b.onclick = () => { S.hands = b.dataset.h === "1"; save(); fillSettings(); if (!S.hands) hfStop(); }));
+$("btnAcct").onclick = () => { $("menu").classList.remove("on"); if (window.Cloud) Cloud.open(S.lang); };
+
+/* ---------- Rappels envoyés par notification (compte) ---------- */
+function remindersList() {
+  const out = [], now = Date.now(), td = todayIso();
+  items().forEach((x) => { if (x.done || !x.time || !x.date || x.type === "note") return;
+    const at = new Date(x.date + "T" + x.time + ":00"); if (at - now > -60000 && at - now < 31 * 864e5) out.push({ at, title: AGENT, body: (x.type === "ride" ? t("leaveNow") : t("timeNow")) + sep() + x.title }); });
+  meds().forEach((m) => (m.times || []).forEach((tm) => { for (let i = 0; i < 7; i++) { const d = addDays(td, i);
+    if ((m.start && d < m.start) || (m.log || []).includes(d)) continue; const at = new Date(d + "T" + tm + ":00"); if (at > now) out.push({ at, title: AGENT, body: t("medTime") + sep() + m.name }); } }));
+  return out;
+}
+
+/* ---------- Démarrage ---------- */
+fillSettings(); render();
+if (window.Cloud) Cloud.init({ app:"agent", name: AGENT, lang: S.lang, keys:["lio", "lio_items", "lio_meds"], reminders: remindersList,
+  theme:{ bg:"#FFFFFF", ink:"#1F1B16", soft:"#6F675C", line:"#E7DFD2", acc:"#C8582A", accInk:"#FFFFFF", field:"#FFFFFF" },
+  onChange: () => { Object.assign(S, LS.get("lio", {})); if (!T[S.lang]) S.lang = "en"; fillSettings(); render(); } });
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
+</script>
+</body>
+</html>
