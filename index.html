@@ -425,18 +425,24 @@ async function api(payload) {
 }
 const errMsg = (e) => e && e.code === "busy" ? t("errBusy") : t("errGen");
 let busy = false;
+let bubSeq = 0;
 async function send(text, audio) {
   text = (text || "").trim(); if ((!text && !audio) || busy) return;
-  busy = true; stopSpeak(); $("ask").value = ""; bubble(text || "🎤 …", null);
+  busy = true; bubSeq++; stopSpeak(); $("ask").value = ""; bubble(text || "🎤 …", null);
   const before = { items: items(), meds: meds() };
   try {
     const r = await api(audio ? { action:"voice", audio } : { action:"chat", text });
     const { extra, chips } = applyOps(r.ops);
+    const needTap = chips.length > 0;                          // un bouton à toucher (ouvrir l'appli, calendrier…) : la bulle reste
     if ((r.ops || []).some((o) => ["add","done","undone","update","delete","add_med","update_med","delete_med","med_count","med_taken","ride"].includes(o.op)))
       chips.push(chip(t("undo"), { onclick: () => { saveItems(before.items); saveMeds(before.meds); render(); $("chips").innerHTML = ""; sayLine(t("undone")); } }));
     const reply = [r.reply, ...extra].filter(Boolean).join(" ");
     render(); bubble(r.heard || text, reply, chips);
-    speak(reply, () => setTimeout(() => { if (/[?؟]\s*$/.test(reply.trim()) && !voiceCtl && !busy) $("mic").onclick(); }, 300));   // une question : Haly écoute ta réponse
+    const mine = bubSeq;
+    speak(reply, () => setTimeout(() => {
+      if (/[?؟]\s*$/.test(reply.trim())) { if (!voiceCtl && !busy) $("mic").onclick(); return; }   // une question : Haly écoute ta réponse
+      if (!needTap) setTimeout(() => { if (mine === bubSeq && !busy && !voiceCtl) $("bub").hidden = true; }, 2500);   // c'est fait : la bulle s'en va
+    }, 300));
   } catch (e) { if (text) $("ask").value = text; bubble(text || "🎤", errMsg(e), [chip(t("retry"), { acc:true, onclick: () => { busy = false; send(text, audio); } })]); }
   busy = false;
 }
