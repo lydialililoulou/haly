@@ -129,7 +129,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 "use strict";
 /* ===== NOM DE L'AGENT : à changer seulement ici (et dans manifest.json) ===== */
 const NAME = { latin: "Haly", ar: "هالي",
-  wake: ["haly", "hailey", "haley", "hali", "halie", "hallie", "halley", "hayley", "هالي", "هيلي", "هايلي"] };   // ce que la reconnaissance vocale peut entendre
+  wake: ["haly", "ali", "aly", "allie", "ally", "hailey", "haley", "hali", "halie", "hallie", "halley", "hayley", "هالي", "هيلي", "هايلي"] };   // ce que la reconnaissance vocale peut entendre
 const AGENT = NAME.latin;
 const NAMED = !/^\[/.test(NAME.latin);             // tant que le nom n'est pas choisi, pas de « Hey … »
 const DEMO = new URLSearchParams(location.search).has("demo");
@@ -365,7 +365,9 @@ function applyOps(ops) {
     }
     else if (o.op === "open" && LINKS[o.target]) {
       const href = o.target === "maps" && o.query ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(o.query) : LINKS[o.target];
-      chips.push(chip(t("openApp") + " " + NAMES[o.target], { acc:true, href, onclick: () => { if (o.query && o.target !== "maps") { try { navigator.clipboard.writeText(o.query); } catch(e){} const ride = ["careem","uber","bolt"].includes(o.target); setTimeout(() => sayLine(ride ? t("rideCopied").replace("{A}", NAMES[o.target]) : t("copied")), 300); } } }));
+      chips.push(chip(t("openApp") + " " + NAMES[o.target], { acc:true, href, onclick: () => { const q = String(o.query || "").trim(); if (!q || o.target === "maps") return;
+        const ride = ["careem","uber","bolt"].includes(o.target);
+        try { navigator.clipboard.writeText(q).then(() => { $("bub").hidden = false; $("reply").textContent = ride ? t("rideCopied").replace("{A}", NAMES[o.target]) : t("copied"); }).catch(() => {}); } catch(e){} } }));
     }
     else if (o.op === "calendar") {
       const ids = new Set(o.ids || []);
@@ -408,7 +410,7 @@ function stateForAI() {
 async function api(payload) {
   if (DEMO) return demoApi(payload);
   const r = await fetch("/api/agent", { method:"POST", headers:{ "Content-Type":"application/json" },
-    body: JSON.stringify({ lang:S.lang, ride:S.ride, now: nowStr(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, state: stateForAI(), ...payload }) });
+    body: JSON.stringify({ lang:S.lang, ride:S.ride, home:S.home, now: nowStr(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, state: stateForAI(), ...payload }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.ok) { const e = new Error(j.error || "error"); e.code = j.error; throw e; }
   return j.result;
