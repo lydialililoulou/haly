@@ -204,12 +204,19 @@ async function speak(text, onend) {
   hfStop(); try { speechSynthesis.cancel(); } catch(e){} try { player.pause(); } catch(e){}
   speaking = true; $("btnListen").classList.add("on");
   if (!DEMO) {
+    const str = String(text).trim(), m = str.match(/^.+?[.!?؟](\s|$)/);
+    const parts = m && m[0].trim().length < str.length - 2 ? [m[0].trim(), str.slice(m[0].length).trim()] : [str];
+    const jobs = parts.map((p) => ttsFetch(p));            // les deux voix sont préparées en même temps
+    jobs.forEach((j) => j.catch(() => {}));
     try {
-      const r = await ttsFetch(String(text));
-      if (id !== speakId) return;
-      player.onended = () => { try { player.removeAttribute("src"); player.load(); } catch(e){} done(); }; player.onerror = () => { if (id === speakId) robotSpeak(text, done); };
-      player.src = "data:" + r.mime + ";base64," + r.audio;
-      await player.play(); return;
+      for (let i = 0; i < jobs.length; i++) {
+        const r = await jobs[i];
+        if (id !== speakId) return;
+        await new Promise((ok, ko) => { player.onended = ok; player.onerror = ko; player.src = "data:" + r.mime + ";base64," + r.audio; player.play().catch(ko); });
+        if (id !== speakId) return;
+      }
+      try { player.removeAttribute("src"); player.load(); } catch(e){}
+      done(); return;
     } catch(e) { if (id !== speakId) return; }
   }
   robotSpeak(text, done);                       // secours : voix du téléphone
@@ -411,8 +418,18 @@ function downloadIcs(evs, name) {
 const nowStr = () => { const d = new Date(); return iso(d) + " " + d.toTimeString().slice(0, 5) + " (" + d.toLocaleDateString("en-GB", { weekday:"long" }) + ")"; };
 function stateForAI() {
   const from = addDays(todayIso(), -3);
-  return { viewing_day: day,
-    items: items().filter((x) => (x.date || "") >= from).slice(-80).map(({ id, type, title, date, time, done, place, people, items }) => ({ id, type, title, date, time, done: !!done, place, people, items })),
+  const all = items().filter((x) => (x.date || "") >= from).slice(-80);
+  const by_day = {};
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(todayIso(), i), list = all.filter((x) => (x.date || "") === d && !x.done);
+    const timed = list.filter((x) => x.time && x.type !== "note").sort((a, b) => a.time.localeCompare(b.time));
+    const free = list.filter((x) => !x.time && x.type !== "note"), notes = list.filter((x) => x.type === "note");
+    const line = (x) => (x.time ? x.time + " — " : "") + x.title + (x.type === "shopping" && x.items && x.items.length ? " (" + x.items.join(", ") + ")" : "") + (x.prep ? " [prep: " + x.prep + "]" : "") + (x.type === "note" ? " [note to remind]" : "");
+    const lines = [...timed, ...free, ...notes].map(line);
+    if (lines.length) by_day[d + " (" + new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday:"long" }) + ")"] = lines;
+  }
+  return { viewing_day: day, by_day,
+    items: all.map(({ id, type, title, date, time, done, place, people, items, prep }) => ({ id, type, title, date, time, done: !!done, place, people, items, prep })),
     medicines: meds().map((m) => ({ id: m.id, name: m.name, total: m.total, per_day: m.per_day, times: m.times, start: m.start, pills_left: medLeft(m), taken_today: (m.log || []).includes(todayIso()) })) };
 }
 async function api(payload) {
@@ -441,7 +458,7 @@ async function send(text, audio) {
     const mine = bubSeq;
     speak(reply, () => setTimeout(() => {
       if (/[?؟]\s*$/.test(reply.trim())) { if (!voiceCtl && !busy) $("mic").onclick(); return; }   // une question : Haly écoute ta réponse
-      if (!needTap) setTimeout(() => { if (mine === bubSeq && !busy && !voiceCtl) $("bub").hidden = true; }, 2500);   // c'est fait : la bulle s'en va
+      if (!needTap) setTimeout(() => { if (mine === bubSeq && !busy) $("bub").hidden = true; }, 2000);   // c'est fait : la bulle s'en va
     }, 300));
   } catch (e) { if (text) $("ask").value = text; bubble(text || "🎤", errMsg(e), [chip(t("retry"), { acc:true, onclick: () => { busy = false; send(text, audio); } })]); }
   busy = false;
