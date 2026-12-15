@@ -14,7 +14,8 @@ function tooMany(ip) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+  const check = req.method === "GET";                         // vérification : ouvrir cette adresse dans Safari
+  if (req.method !== "POST" && !check) return res.status(405).json({ error: "POST only" });
   const origin = req.headers.origin || "", host = req.headers.host || "";
   if (origin && host && !origin.endsWith("//" + host)) return res.status(403).json({ error: "forbidden" });
   const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();
@@ -36,7 +37,8 @@ export default async function handler(req, res) {
         method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json" }, body, signal: ctl.signal });
       clearTimeout(timer);
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.name) return res.status(200).json({ ok: true, token: j.name, models: MODELS });
+      if (r.ok && j.name) return check ? res.status(200).json({ ok: true, message: "Le mode direct peut marcher : jeton créé.", version: v, models: MODELS })
+                                       : res.status(200).json({ ok: true, token: j.name, models: MODELS });
       last = (j.error && j.error.message) || "HTTP " + r.status;
       if (r.status === 429) return res.status(429).json({ error: "busy" });
     } catch (e) { last = String(e.message || e); }
