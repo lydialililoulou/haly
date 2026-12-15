@@ -58,15 +58,24 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,sys
 @keyframes bl{50%{opacity:.25}}
 .sheet{position:fixed;inset:0;background:rgba(31,27,22,.3);display:none;align-items:flex-end;justify-content:center;z-index:9}
 .sheet.on{display:flex}
-.panel{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
-.panel h2{font-family:Newsreader,Georgia,serif;font-weight:500;margin:0 0 6px}
-label{display:block;font-size:13px;color:var(--soft);margin:14px 0 5px}
-select,.panel input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink)}
-.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
-.seg button{flex:1;border:0;background:none;border-radius:9px;padding:9px;font:inherit;cursor:pointer;color:var(--soft)}
-.seg button.on{background:var(--ink);color:#fff}
-.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font:inherit;width:100%;margin-top:16px;cursor:pointer;color:var(--ink)}
-.small{font-size:13px;color:var(--soft)}
+.panel{background:#FAF7F2;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:26px 26px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(31,27,22,.12)}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.phead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.panel h2{font-family:Newsreader,Georgia,serif;font-weight:500;font-size:28px;margin:0}
+.px{width:36px;height:36px;border-radius:50%;border:0;background:#EFE9E0;color:var(--soft);font-size:20px;line-height:1;cursor:pointer}
+.card{background:#fff;border-radius:18px;padding:4px 16px 16px;margin-top:12px;box-shadow:0 1px 2px rgba(31,27,22,.05)}
+label{display:block;font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:var(--soft);margin:14px 0 7px;font-weight:500}
+select,.panel input{width:100%;border:1px solid var(--line);background:#FAF7F2;border-radius:14px;padding:13px 14px;font:inherit;color:var(--ink);-webkit-appearance:none;appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236F675C' stroke-width='1.8'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+[dir=rtl] select{background-position:left 14px center}
+.panel input:focus,select:focus{outline:none;border-color:var(--acc)}
+.seg{display:flex;background:#F1ECE4;border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:none;border-radius:11px;padding:11px;font:inherit;font-weight:500;cursor:pointer;color:var(--soft);transition:background .2s,color .2s}
+.seg button.on{background:#fff;color:var(--acc);box-shadow:0 1px 4px rgba(31,27,22,.12)}
+.btn{border:0;background:#fff;border-radius:16px;padding:15px;font:inherit;font-weight:500;width:100%;margin-top:12px;cursor:pointer;color:var(--ink);box-shadow:0 1px 2px rgba(31,27,22,.05)}
+.btn.main{background:var(--acc);color:#fff}
+.btn.warn{color:#B3261E;background:none;box-shadow:none;margin-top:4px}
+.small{font-size:13px;color:var(--soft);margin:10px 2px 0}
 .brand i.hf{animation:hfp 1.6s infinite}@keyframes hfp{0%{box-shadow:0 0 0 0 rgba(200,88,42,.5)}100%{box-shadow:0 0 0 8px rgba(200,88,42,0)}}
 </style>
 </head>
@@ -96,17 +105,24 @@ select,.panel input{width:100%;border:1px solid var(--line);background:var(--car
 </div></div>
 
 <div class="sheet" id="menu"><div class="panel">
-  <h2 id="mTitle"></h2>
-  <label id="lLang"></label><select id="setLang"></select>
-  <label id="lVoice"></label><div class="seg" id="setVoice"><button data-v="f"></button><button data-v="m"></button></div>
-  <label id="lHome"></label><input id="setHome" autocomplete="off">
-  <label id="lRide"></label><select id="setRide"><option>Careem</option><option>Uber</option><option>Bolt</option></select>
-  <label id="lHands"></label><div class="seg" id="setHands"><button data-h="0"></button><button data-h="1"></button></div>
-  <p class="small" id="handsNote"></p>
-  <button class="btn" id="btnAcct"></button>
+  <div class="grab"></div>
+  <div class="phead"><h2 id="mTitle"></h2><button class="px" id="btnX" aria-label="close">×</button></div>
+  <div class="card">
+    <label id="lLang"></label><select id="setLang"></select>
+    <label id="lVoice"></label><div class="seg" id="setVoice"><button data-v="f"></button><button data-v="m"></button></div>
+  </div>
+  <div class="card">
+    <label id="lHome"></label><input id="setHome" autocomplete="off">
+    <label id="lRide"></label><select id="setRide"><option>Careem</option><option>Uber</option><option>Bolt</option></select>
+  </div>
+  <div class="card">
+    <label id="lHands"></label><div class="seg" id="setHands"><button data-h="0"></button><button data-h="1"></button></div>
+    <p class="small" id="handsNote"></p>
+  </div>
+  <button class="btn main" id="btnAcct"></button>
   <p class="small" id="privacy"></p>
-  <button class="btn" id="btnDel"></button>
   <button class="btn" id="btnClose"></button>
+  <button class="btn warn" id="btnDel"></button>
 </div></div>
 <script src="/cloud.js"></script>
 <script>
@@ -120,7 +136,7 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 const LANGS = [
   { c:"ar", name:"العربية", rec:"ar-AE", tts:"ar", rtl:true }, { c:"en", name:"English", rec:"en-US", tts:"en" },
   { c:"fr", name:"Français", rec:"fr-FR", tts:"fr" }, { c:"es", name:"Español", rec:"es-ES", tts:"es" }, { c:"it", name:"Italiano", rec:"it-IT", tts:"it" } ];
-const T = {"fr": {"today": "Aujourd'hui", "tomorrow": "Demain", "yesterday": "Hier", "todo": "À faire", "tonight": "Ce soir", "planned": "Au programme", "late": "Pas encore fait", "notes": "À retenir", "empty": "Rien de prévu. Parle-moi de ta journée : je range tout.", "ask": "Écris ou parle à {N}…", "listening": "Je t'écoute…", "undo": "Annuler", "openMaps": "Trafic sur Google Maps", "openApp": "Ouvrir", "addCal": "Ajouter au calendrier", "calOk": "Ouvre le fichier pour l'ajouter à ton calendrier.", "copied": "Liste copiée : colle-la dans l'appli, vérifie, puis c'est toi qui paies.", "menu": "Réglages", "language": "Langue", "voice": "Voix", "female": "Femme", "male": "Homme", "home": "Ton adresse (pour les trajets)", "rideApp": "Appli de taxi", "privacy": "Je ne paie, ne réserve et n'envoie jamais rien sans toi.", "delAll": "Supprimer toutes mes données", "delSure": "Sûr ? Tout sera supprimé", "deleted": "Supprimé.", "close": "Fermer", "left": "restants", "refill": "bientôt fini", "medTime": "Heure du médicament", "timeNow": "C'est l'heure", "errBusy": "Trop de demandes. Attends une minute.", "errGen": "Je n'ai pas réussi. Réessaie.", "tookIt": "D'après le compte, tu l'as déjà pris aujourd'hui. Ne le reprends pas.", "notYet": "D'après le compte, tu ne l'as pas encore pris aujourd'hui.", "noMatch": "Le compte ne correspond pas : une prise a peut-être été oubliée un autre jour. En cas de doute, demande à ton pharmacien.", "needDose": "Dis-moi combien tu en prends par jour.", "undone": "C'est annulé.", "account": "Compte et rappels", "hands": "Mains libres", "on": "Oui", "off": "Non", "handsNote": "Quand l'appli est ouverte, dis « Hey {N} » : je t'écoute sans que tu touches le micro.", "handsNoName": "Disponible dès que le nom de l'agent sera choisi.", "handsNo": "Ce téléphone ne permet pas l'écoute ici.", "leaveNow": "C'est l'heure de partir"}, "en": {"today": "Today", "tomorrow": "Tomorrow", "yesterday": "Yesterday", "todo": "To do", "tonight": "Tonight", "planned": "Planned", "late": "Not done yet", "notes": "To remember", "empty": "Nothing planned. Tell me about your day: I'll sort it all.", "ask": "Type or talk to {N}…", "listening": "I'm listening…", "undo": "Cancel", "openMaps": "Traffic on Google Maps", "openApp": "Open", "addCal": "Add to calendar", "calOk": "Open the file to add it to your calendar.", "copied": "List copied: paste it in the app, check it, then you pay.", "menu": "Settings", "language": "Language", "voice": "Voice", "female": "Female", "male": "Male", "home": "Your address (for rides)", "rideApp": "Ride app", "privacy": "I never pay, book or send anything without you.", "delAll": "Delete all my data", "delSure": "Sure? Everything will be deleted", "deleted": "Deleted.", "close": "Close", "left": "left", "refill": "almost finished", "medTime": "Medicine time", "timeNow": "It's time", "errBusy": "Too many requests. Wait a minute.", "errGen": "That didn't work. Try again.", "tookIt": "According to the count, you already took it today. Don't take it again.", "notYet": "According to the count, you haven't taken it yet today.", "noMatch": "The count doesn't match: a dose may have been missed another day. If in doubt, ask your pharmacist.", "needDose": "Tell me how many you take per day.", "undone": "Cancelled.", "account": "Account & reminders", "hands": "Hands-free", "on": "On", "off": "Off", "handsNote": "When the app is open, say “Hey {N}”: I listen without you touching the mic.", "handsNoName": "Available as soon as the agent's name is chosen.", "handsNo": "This phone can't listen here.", "leaveNow": "Time to leave"}, "ar": {"today": "اليوم", "tomorrow": "غدًا", "yesterday": "أمس", "todo": "للإنجاز", "tonight": "هذا المساء", "planned": "البرنامج", "late": "لم يُنجز بعد", "notes": "للتذكّر", "empty": "لا شيء مخطط. حدّثني عن يومك وأنا أرتّب كل شيء.", "ask": "اكتب أو تكلّم مع {N}…", "listening": "أنا أسمعك…", "undo": "إلغاء", "openMaps": "الزحام على خرائط جوجل", "openApp": "افتح", "addCal": "أضف إلى التقويم", "calOk": "افتح الملف لإضافته إلى تقويمك.", "copied": "نُسخت القائمة: الصقها في التطبيق وراجعها، ثم أنت من يدفع.", "menu": "الإعدادات", "language": "اللغة", "voice": "الصوت", "female": "امرأة", "male": "رجل", "home": "عنوانك (للمشاوير)", "rideApp": "تطبيق التاكسي", "privacy": "لا أدفع ولا أحجز ولا أرسل شيئًا بدونك.", "delAll": "احذف كل بياناتي", "delSure": "متأكد؟ سيُحذف كل شيء", "deleted": "تم الحذف.", "close": "إغلاق", "left": "متبقية", "refill": "قارب على الانتهاء", "medTime": "وقت الدواء", "timeNow": "حان الوقت", "errBusy": "طلبات كثيرة. انتظر دقيقة.", "errGen": "لم أنجح. حاول مرة أخرى.", "tookIt": "حسب العدّ، أخذته اليوم. لا تأخذه مرة أخرى.", "notYet": "حسب العدّ، لم تأخذه بعد اليوم.", "noMatch": "العدّ لا يتطابق: ربما نُسيت جرعة في يوم آخر. إن شككت، اسأل الصيدلي.", "needDose": "قل لي كم تأخذ في اليوم.", "undone": "تم الإلغاء.", "account": "الحساب والتذكيرات", "hands": "بدون لمس", "on": "نعم", "off": "لا", "handsNote": "عندما يكون التطبيق مفتوحًا، قل «هاي {N}»: أسمعك دون أن تلمس الميكروفون.", "handsNoName": "متاح عندما يُختار اسم المساعد.", "handsNo": "هذا الهاتف لا يسمح بالاستماع هنا.", "leaveNow": "حان وقت الخروج"}, "es": {"today": "Hoy", "tomorrow": "Mañana", "yesterday": "Ayer", "todo": "Por hacer", "tonight": "Esta noche", "planned": "Programa", "late": "Aún sin hacer", "notes": "Para recordar", "empty": "Nada previsto. Cuéntame tu día: yo lo ordeno todo.", "ask": "Escribe o habla con {N}…", "listening": "Te escucho…", "undo": "Cancelar", "openMaps": "Tráfico en Google Maps", "openApp": "Abrir", "addCal": "Añadir al calendario", "calOk": "Abre el archivo para añadirlo a tu calendario.", "copied": "Lista copiada: pégala en la app, revísala y luego pagas tú.", "menu": "Ajustes", "language": "Idioma", "voice": "Voz", "female": "Mujer", "male": "Hombre", "home": "Tu dirección (para trayectos)", "rideApp": "App de taxi", "privacy": "Nunca pago, reservo ni envío nada sin ti.", "delAll": "Borrar todos mis datos", "delSure": "¿Seguro? Se borrará todo", "deleted": "Borrado.", "close": "Cerrar", "left": "quedan", "refill": "casi se acaba", "medTime": "Hora de la medicina", "timeNow": "Es la hora", "errBusy": "Demasiadas peticiones. Espera un minuto.", "errGen": "No lo he conseguido. Inténtalo otra vez.", "tookIt": "Según la cuenta, ya la tomaste hoy. No la tomes otra vez.", "notYet": "Según la cuenta, todavía no la has tomado hoy.", "noMatch": "La cuenta no cuadra: quizá se olvidó una toma otro día. Si dudas, pregunta a tu farmacéutico.", "needDose": "Dime cuántas tomas al día.", "undone": "Cancelado.", "account": "Cuenta y recordatorios", "hands": "Manos libres", "on": "Sí", "off": "No", "handsNote": "Con la app abierta, di «Hey {N}»: te escucho sin que toques el micro.", "handsNoName": "Disponible en cuanto se elija el nombre del agente.", "handsNo": "Este teléfono no puede escuchar aquí.", "leaveNow": "Hora de salir"}, "it": {"today": "Oggi", "tomorrow": "Domani", "yesterday": "Ieri", "todo": "Da fare", "tonight": "Stasera", "planned": "In programma", "late": "Non ancora fatto", "notes": "Da ricordare", "empty": "Niente in programma. Raccontami la tua giornata: metto tutto in ordine.", "ask": "Scrivi o parla con {N}…", "listening": "Ti ascolto…", "undo": "Annulla", "openMaps": "Traffico su Google Maps", "openApp": "Apri", "addCal": "Aggiungi al calendario", "calOk": "Apri il file per aggiungerlo al calendario.", "copied": "Lista copiata: incollala nell'app, controllala, poi paghi tu.", "menu": "Impostazioni", "language": "Lingua", "voice": "Voce", "female": "Donna", "male": "Uomo", "home": "Il tuo indirizzo (per i tragitti)", "rideApp": "App taxi", "privacy": "Non pago, non prenoto e non invio mai niente senza di te.", "delAll": "Cancella tutti i miei dati", "delSure": "Sicuro? Verrà cancellato tutto", "deleted": "Cancellato.", "close": "Chiudi", "left": "rimaste", "refill": "quasi finita", "medTime": "Ora della medicina", "timeNow": "È l'ora", "errBusy": "Troppe richieste. Aspetta un minuto.", "errGen": "Non ci sono riuscito. Riprova.", "tookIt": "Secondo il conto, l'hai già presa oggi. Non riprenderla.", "notYet": "Secondo il conto, non l'hai ancora presa oggi.", "noMatch": "Il conto non torna: forse una dose è stata dimenticata un altro giorno. Se hai dubbi, chiedi al farmacista.", "needDose": "Dimmi quante ne prendi al giorno.", "undone": "Annullato.", "account": "Account e promemoria", "hands": "Mani libere", "on": "Sì", "off": "No", "handsNote": "Con l'app aperta, di' «Hey {N}»: ti ascolto senza che tocchi il microfono.", "handsNoName": "Disponibile appena sarà scelto il nome dell'agente.", "handsNo": "Questo telefono non può ascoltare qui.", "leaveNow": "È ora di partire"}};
+const T = {"fr": {"today": "Aujourd'hui", "tomorrow": "Demain", "yesterday": "Hier", "todo": "À faire", "tonight": "Ce soir", "planned": "Au programme", "late": "Pas encore fait", "notes": "À retenir", "empty": "Rien de prévu. Parle-moi de ta journée : je range tout.", "ask": "Écris ou parle à {N}…", "listening": "Je t'écoute…", "undo": "Annuler", "openMaps": "Trafic sur Google Maps", "openApp": "Ouvrir", "addCal": "Ajouter au calendrier", "calOk": "Ouvre le fichier pour l'ajouter à ton calendrier.", "copied": "Liste copiée : colle-la dans l'appli et vérifie.", "menu": "Réglages", "language": "Langue", "voice": "Voix", "female": "Femme", "male": "Homme", "home": "Ton adresse (pour les trajets)", "rideApp": "Appli de taxi", "privacy": "Je ne paie, ne réserve et n'envoie jamais rien sans toi.", "delAll": "Supprimer toutes mes données", "delSure": "Sûr ? Tout sera supprimé", "deleted": "Supprimé.", "close": "Fermer", "left": "restants", "refill": "bientôt fini", "medTime": "Heure du médicament", "timeNow": "C'est l'heure", "errBusy": "Trop de demandes. Attends une minute.", "errGen": "Je n'ai pas réussi. Réessaie.", "tookIt": "D'après le compte, tu l'as déjà pris aujourd'hui. Ne le reprends pas.", "notYet": "D'après le compte, tu ne l'as pas encore pris aujourd'hui.", "noMatch": "Le compte ne correspond pas : une prise a peut-être été oubliée un autre jour. En cas de doute, demande à ton pharmacien.", "needDose": "Dis-moi combien tu en prends par jour.", "undone": "C'est annulé.", "account": "Compte et rappels", "hands": "Mains libres", "on": "Oui", "off": "Non", "handsNote": "Quand l'appli est ouverte, dis « Hey {N} » : je t'écoute sans que tu touches le micro.", "handsNoName": "Disponible dès que le nom de l'agent sera choisi.", "handsNo": "Ce téléphone ne permet pas l'écoute ici.", "leaveNow": "C'est l'heure de partir", "rideCopied": "Adresse copiée : colle-la dans {A}."}, "en": {"today": "Today", "tomorrow": "Tomorrow", "yesterday": "Yesterday", "todo": "To do", "tonight": "Tonight", "planned": "Planned", "late": "Not done yet", "notes": "To remember", "empty": "Nothing planned. Tell me about your day: I'll sort it all.", "ask": "Type or talk to {N}…", "listening": "I'm listening…", "undo": "Cancel", "openMaps": "Traffic on Google Maps", "openApp": "Open", "addCal": "Add to calendar", "calOk": "Open the file to add it to your calendar.", "copied": "List copied: paste it in the app and check it.", "menu": "Settings", "language": "Language", "voice": "Voice", "female": "Female", "male": "Male", "home": "Your address (for rides)", "rideApp": "Ride app", "privacy": "I never pay, book or send anything without you.", "delAll": "Delete all my data", "delSure": "Sure? Everything will be deleted", "deleted": "Deleted.", "close": "Close", "left": "left", "refill": "almost finished", "medTime": "Medicine time", "timeNow": "It's time", "errBusy": "Too many requests. Wait a minute.", "errGen": "That didn't work. Try again.", "tookIt": "According to the count, you already took it today. Don't take it again.", "notYet": "According to the count, you haven't taken it yet today.", "noMatch": "The count doesn't match: a dose may have been missed another day. If in doubt, ask your pharmacist.", "needDose": "Tell me how many you take per day.", "undone": "Cancelled.", "account": "Account & reminders", "hands": "Hands-free", "on": "On", "off": "Off", "handsNote": "When the app is open, say “Hey {N}”: I listen without you touching the mic.", "handsNoName": "Available as soon as the agent's name is chosen.", "handsNo": "This phone can't listen here.", "leaveNow": "Time to leave", "rideCopied": "Address copied: paste it in {A}."}, "ar": {"today": "اليوم", "tomorrow": "غدًا", "yesterday": "أمس", "todo": "للإنجاز", "tonight": "هذا المساء", "planned": "البرنامج", "late": "لم يُنجز بعد", "notes": "للتذكّر", "empty": "لا شيء مخطط. حدّثني عن يومك وأنا أرتّب كل شيء.", "ask": "اكتب أو تكلّم مع {N}…", "listening": "أنا أسمعك…", "undo": "إلغاء", "openMaps": "الزحام على خرائط جوجل", "openApp": "افتح", "addCal": "أضف إلى التقويم", "calOk": "افتح الملف لإضافته إلى تقويمك.", "copied": "نُسخت القائمة: الصقها في التطبيق وراجعها.", "menu": "الإعدادات", "language": "اللغة", "voice": "الصوت", "female": "امرأة", "male": "رجل", "home": "عنوانك (للمشاوير)", "rideApp": "تطبيق التاكسي", "privacy": "لا أدفع ولا أحجز ولا أرسل شيئًا بدونك.", "delAll": "احذف كل بياناتي", "delSure": "متأكد؟ سيُحذف كل شيء", "deleted": "تم الحذف.", "close": "إغلاق", "left": "متبقية", "refill": "قارب على الانتهاء", "medTime": "وقت الدواء", "timeNow": "حان الوقت", "errBusy": "طلبات كثيرة. انتظر دقيقة.", "errGen": "لم أنجح. حاول مرة أخرى.", "tookIt": "حسب العدّ، أخذته اليوم. لا تأخذه مرة أخرى.", "notYet": "حسب العدّ، لم تأخذه بعد اليوم.", "noMatch": "العدّ لا يتطابق: ربما نُسيت جرعة في يوم آخر. إن شككت، اسأل الصيدلي.", "needDose": "قل لي كم تأخذ في اليوم.", "undone": "تم الإلغاء.", "account": "الحساب والتذكيرات", "hands": "بدون لمس", "on": "نعم", "off": "لا", "handsNote": "عندما يكون التطبيق مفتوحًا، قل «هاي {N}»: أسمعك دون أن تلمس الميكروفون.", "handsNoName": "متاح عندما يُختار اسم المساعد.", "handsNo": "هذا الهاتف لا يسمح بالاستماع هنا.", "leaveNow": "حان وقت الخروج", "rideCopied": "نُسخ العنوان: الصقه في {A}."}, "es": {"today": "Hoy", "tomorrow": "Mañana", "yesterday": "Ayer", "todo": "Por hacer", "tonight": "Esta noche", "planned": "Programa", "late": "Aún sin hacer", "notes": "Para recordar", "empty": "Nada previsto. Cuéntame tu día: yo lo ordeno todo.", "ask": "Escribe o habla con {N}…", "listening": "Te escucho…", "undo": "Cancelar", "openMaps": "Tráfico en Google Maps", "openApp": "Abrir", "addCal": "Añadir al calendario", "calOk": "Abre el archivo para añadirlo a tu calendario.", "copied": "Lista copiada: pégala en la app y revísala.", "menu": "Ajustes", "language": "Idioma", "voice": "Voz", "female": "Mujer", "male": "Hombre", "home": "Tu dirección (para trayectos)", "rideApp": "App de taxi", "privacy": "Nunca pago, reservo ni envío nada sin ti.", "delAll": "Borrar todos mis datos", "delSure": "¿Seguro? Se borrará todo", "deleted": "Borrado.", "close": "Cerrar", "left": "quedan", "refill": "casi se acaba", "medTime": "Hora de la medicina", "timeNow": "Es la hora", "errBusy": "Demasiadas peticiones. Espera un minuto.", "errGen": "No lo he conseguido. Inténtalo otra vez.", "tookIt": "Según la cuenta, ya la tomaste hoy. No la tomes otra vez.", "notYet": "Según la cuenta, todavía no la has tomado hoy.", "noMatch": "La cuenta no cuadra: quizá se olvidó una toma otro día. Si dudas, pregunta a tu farmacéutico.", "needDose": "Dime cuántas tomas al día.", "undone": "Cancelado.", "account": "Cuenta y recordatorios", "hands": "Manos libres", "on": "Sí", "off": "No", "handsNote": "Con la app abierta, di «Hey {N}»: te escucho sin que toques el micro.", "handsNoName": "Disponible en cuanto se elija el nombre del agente.", "handsNo": "Este teléfono no puede escuchar aquí.", "leaveNow": "Hora de salir", "rideCopied": "Dirección copiada: pégala en {A}."}, "it": {"today": "Oggi", "tomorrow": "Domani", "yesterday": "Ieri", "todo": "Da fare", "tonight": "Stasera", "planned": "In programma", "late": "Non ancora fatto", "notes": "Da ricordare", "empty": "Niente in programma. Raccontami la tua giornata: metto tutto in ordine.", "ask": "Scrivi o parla con {N}…", "listening": "Ti ascolto…", "undo": "Annulla", "openMaps": "Traffico su Google Maps", "openApp": "Apri", "addCal": "Aggiungi al calendario", "calOk": "Apri il file per aggiungerlo al calendario.", "copied": "Lista copiata: incollala nell'app e controllala.", "menu": "Impostazioni", "language": "Lingua", "voice": "Voce", "female": "Donna", "male": "Uomo", "home": "Il tuo indirizzo (per i tragitti)", "rideApp": "App taxi", "privacy": "Non pago, non prenoto e non invio mai niente senza di te.", "delAll": "Cancella tutti i miei dati", "delSure": "Sicuro? Verrà cancellato tutto", "deleted": "Cancellato.", "close": "Chiudi", "left": "rimaste", "refill": "quasi finita", "medTime": "Ora della medicina", "timeNow": "È l'ora", "errBusy": "Troppe richieste. Aspetta un minuto.", "errGen": "Non ci sono riuscito. Riprova.", "tookIt": "Secondo il conto, l'hai già presa oggi. Non riprenderla.", "notYet": "Secondo il conto, non l'hai ancora presa oggi.", "noMatch": "Il conto non torna: forse una dose è stata dimenticata un altro giorno. Se hai dubbi, chiedi al farmacista.", "needDose": "Dimmi quante ne prendi al giorno.", "undone": "Annullato.", "account": "Account e promemoria", "hands": "Mani libere", "on": "Sì", "off": "No", "handsNote": "Con l'app aperta, di' «Hey {N}»: ti ascolto senza che tocchi il microfono.", "handsNoName": "Disponibile appena sarà scelto il nome dell'agente.", "handsNo": "Questo telefono non può ascoltare qui.", "leaveNow": "È ora di partire", "rideCopied": "Indirizzo copiato: incollalo in {A}."}};
 
 const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
              set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} if (window.Cloud) Cloud.changed(); } };
@@ -155,11 +171,20 @@ function pickVoice() {
   if (exact) return { v:exact, pitch:1 };
   return { v: list.find((v) => !avoid.test(v.name)) || list[0], pitch: S.voice === "m" ? 0.75 : 1.1 };
 }
-let speaking = false;
-function speak(text, onend) {
-  const done = () => { speaking = false; $("btnListen").classList.remove("on"); onend && onend(); };
-  if (!("speechSynthesis" in window) || !text) { done(); return; }
-  hfStop(); speechSynthesis.cancel(); speaking = true; $("btnListen").classList.add("on");
+let speaking = false, speakId = 0;
+const player = new Audio(); player.setAttribute("playsinline", "");
+let audioOk = false;
+function unlockAudio() {                       // l'iPhone n'autorise le son qu'après un toucher
+  if (audioOk) return; audioOk = true;
+  try { player.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA="; const q = player.play(); q && q.catch(() => {}); } catch(e){}
+}
+["touchend", "click"].forEach((ev) => document.addEventListener(ev, unlockAudio, true));
+async function ttsFetch(text) {
+  const r = await fetch("/api/agent", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"tts", lang:S.lang, voice:S.voice, text }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error("tts"); return j.result;
+}
+function robotSpeak(text, done) {
+  if (!("speechSynthesis" in window)) { done(); return; }
   const chunks = String(text).match(/[^.!?؟\n]+[.!?؟]?/g) || [text];
   const { v, pitch } = pickVoice();
   let left = chunks.length;
@@ -171,7 +196,24 @@ function speak(text, onend) {
     speechSynthesis.speak(u);
   });
 }
-const stopSpeak = () => { try { speechSynthesis.cancel(); } catch(e){} speaking = false; $("btnListen").classList.remove("on"); };
+async function speak(text, onend) {
+  const id = ++speakId;
+  const done = () => { if (id !== speakId) return; speaking = false; $("btnListen").classList.remove("on"); onend && onend(); };
+  if (!text) { done(); return; }
+  hfStop(); try { speechSynthesis.cancel(); } catch(e){} try { player.pause(); } catch(e){}
+  speaking = true; $("btnListen").classList.add("on");
+  if (!DEMO) {
+    try {
+      const r = await ttsFetch(String(text));
+      if (id !== speakId) return;
+      player.onended = done; player.onerror = () => { if (id === speakId) robotSpeak(text, done); };
+      player.src = "data:" + r.mime + ";base64," + r.audio;
+      await player.play(); return;
+    } catch(e) { if (id !== speakId) return; }
+  }
+  robotSpeak(text, done);                       // secours : voix du téléphone
+}
+const stopSpeak = () => { speakId++; try { speechSynthesis.cancel(); } catch(e){} try { player.pause(); } catch(e){} speaking = false; $("btnListen").classList.remove("on"); };
 
 /* ---------- Écoute : toucher une fois, parler, toucher encore (ou se taire) ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -191,7 +233,7 @@ function listen(owner, lang, onText, onEnd) {
     onEnd && onEnd(ctl.text.trim(), !!err);
   };
   ctl.finish = () => { ctl.userStop = true; try { rec && rec.stop(); } catch(e){} ctl.guard = setTimeout(() => end(), 900); };
-  const armSilence = () => { clearTimeout(ctl.silence); ctl.silence = setTimeout(() => ctl.finish(), 2000); };
+  const armSilence = () => { clearTimeout(ctl.silence); ctl.silence = setTimeout(() => ctl.finish(), 3000); };
   const start = () => {
     const r = new SR(); rec = r;
     r.lang = lang; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
@@ -204,7 +246,8 @@ function listen(owner, lang, onText, onEnd) {
     r.onerror = (e) => { if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) end(true); };
     r.onend = () => {
       if (ctl.done) return;
-      const tooEarly = !ctl.userStop && Date.now() - ctl.t0 < 30000 && (!ctl.gotSpeech || Date.now() - ctl.lastRes < 1800);
+      const quiet = ctl.gotSpeech ? Date.now() - ctl.lastRes : Date.now() - ctl.t0;
+      const tooEarly = !ctl.userStop && Date.now() - ctl.t0 < 90000 && quiet < (ctl.gotSpeech ? 3000 : 10000);
       if (tooEarly) { ctl.base = ctl.text; try { start(); } catch(e) { end(); } return; }   // le téléphone a coupé trop tôt : on continue
       end();
     };
@@ -322,7 +365,7 @@ function applyOps(ops) {
     }
     else if (o.op === "open" && LINKS[o.target]) {
       const href = o.target === "maps" && o.query ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(o.query) : LINKS[o.target];
-      chips.push(chip(t("openApp") + " " + NAMES[o.target], { acc:true, href, onclick: () => { if (o.query && o.target !== "maps") { try { navigator.clipboard.writeText(o.query); } catch(e){} setTimeout(() => sayLine(t("copied")), 300); } } }));
+      chips.push(chip(t("openApp") + " " + NAMES[o.target], { acc:true, href, onclick: () => { if (o.query && o.target !== "maps") { try { navigator.clipboard.writeText(o.query); } catch(e){} const ride = ["careem","uber","bolt"].includes(o.target); setTimeout(() => sayLine(ride ? t("rideCopied").replace("{A}", NAMES[o.target]) : t("copied")), 300); } } }));
     }
     else if (o.op === "calendar") {
       const ids = new Set(o.ids || []);
@@ -382,7 +425,7 @@ async function send(text) {
     if ((r.ops || []).some((o) => ["add","done","undone","update","delete","add_med","med_taken","ride"].includes(o.op)))
       chips.push(chip(t("undo"), { onclick: () => { saveItems(before.items); saveMeds(before.meds); render(); $("chips").innerHTML = ""; sayLine(t("undone")); } }));
     const reply = [r.reply, ...extra].filter(Boolean).join(" ");
-    render(); bubble(text, reply, chips); speak(reply);
+    render(); bubble(r.heard || text, reply, chips); speak(reply);
   } catch (e) { bubble(text, errMsg(e)); }
   busy = false;
 }
@@ -416,7 +459,7 @@ function fillSettings() {
   $("setHands").querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.h === "1") === !!S.hands));
 }
 $("btnMenu").onclick = () => { fillSettings(); $("menu").classList.add("on"); };
-$("btnClose").onclick = () => $("menu").classList.remove("on");
+$("btnClose").onclick = $("btnX").onclick = () => $("menu").classList.remove("on");
 $("menu").onclick = (e) => { if (e.target.id === "menu") $("menu").classList.remove("on"); };
 $("setLang").onchange = () => { S.lang = $("setLang").value; save(); render(); if (window.Cloud) Cloud.setLang(S.lang); };
 $("setHome").oninput = () => { S.home = $("setHome").value.trim(); save(); };
