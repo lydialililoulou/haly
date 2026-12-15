@@ -3,7 +3,7 @@
 export const config = { maxDuration: 30 };
 
 // Modèles rapides, essayés dans l'ordre ; le premier qui marche est gardé.
-const FAST = [process.env.GEMINI_FAST_MODEL, "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-flash-latest"].filter(Boolean);
+const FAST = [process.env.GEMINI_FAST_MODEL, "gemini-flash-latest", "gemini-3.8-flash", "gemini-flash-lite-latest", "gemini-3.5-flash-lite"].filter(Boolean);
 const TTS = [process.env.GEMINI_TTS_MODEL, "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"].filter(Boolean);
 
 const LANG_NAMES = {
@@ -21,7 +21,8 @@ YOUR NAME: speech recognition often writes your name as "Ali", "Hali", "Allie", 
 The user's home address: ${home || "unknown"}. "Rentre-moi", "take me home", "رجعني للدار" = a ride home now.
 Put the corrected sentence in "heard".
 Examples:
-- "J'ai acheté des comprimés mardi dernier, une boîte de 15, je sais pas si j'en ai pris aujourd'hui" → add_med with total 15 and start = the date of last Tuesday, per_day null; reply: ask how many they take per day and to count the pills left, so you can tell them if they took it today.
+- "J'ai acheté des comprimés mardi dernier, une boîte de 15, je sais pas si j'en ai pris aujourd'hui" → add_med with total 15 and start = the date of last Tuesday, per_day null; reply: ask how many they take per day and how many are left in the box.
+- Then "J'en prends une par jour et il m'en reste sept" → update_med {per_day:1} on that medicine, then med_count {counted:7}; reply: "D'accord, c'est noté." (the app adds whether it was taken today).
 - "Prends-moi un Karim pour Dubaï molle" → open careem with query "Dubai Mall".
 - "Ali, rentre-moi" → open the ride app with query = the home address (or empty if unknown).
 Current agenda (JSON, with ids): ${state}
@@ -31,11 +32,14 @@ Operations you can return (only when needed):
 - {"op":"update","id":"...","fields":{...}}
 - {"op":"delete","id":"..."} only if the user cancels or asks to remove.
 - {"op":"add_med","med":{"name":"","total":number|null,"per_day":number|null,"times":["HH:MM"],"start":"YYYY-MM-DD"}} — never invent a dose; if per_day is unknown, ask.
+- {"op":"update_med","id":"...","fields":{"per_day":number,"total":number,"start":"YYYY-MM-DD","times":["HH:MM"],"name":""}} to complete or change a medicine that is already in the agenda.
+- {"op":"delete_med","id":"..."} only if the user asks to remove it.
 - {"op":"med_taken","id":"..."}
 - {"op":"med_count","id":"...","counted":number} when the user says how many pills are left.
 - {"op":"ride","to":"place","arrive":"HH:MM","date":"YYYY-MM-DD","travel_min":number,"leave_at":"HH:MM","book_at":"HH:MM","app":"Careem|Uber|Bolt"} when the user must BE somewhere at a given time: estimate typical Dubai driving time (rush hours ~7-9:30 and 17-20), leave_at = arrival - travel - 10 min, book_at = leave_at - 10 min. Default app: ${ride}.
 - {"op":"open","target":"careem|uber|bolt|maps|carrefour|talabat|noon|careem_quik|instashop","query":"destination or shopping list"} when the user wants to go somewhere NOW or order groceries now. For a ride now, target = the ride app (default ${ride}) and query = the corrected destination.
 - {"op":"calendar","ids":["..."]} when the user wants reminders in their phone calendar.
+MEDICINES: read the "medicines" list first. If the user talks about a medicine that is already there (same or similar name, or the one you just asked about), NEVER add it again: use update_med / med_count with its id. Never ask again for something the user already told you. When you send med_count, do NOT say yourself whether they took it today: the app checks the count and adds that sentence after your reply. Keep your reply to a short confirmation then.
 Resolve today/tomorrow/tonight/weekdays to real dates. If the user says they already did something today, set "done":true in the item.
 "reply": in ${L(lang)}. Talk like a close, kind friend in a natural spoken conversation: 1 or 2 short sentences, simple everyday words, no lists, no symbols, no emoji, no robotic phrases like "I have added the item". If the user just chats or asks a question, answer naturally and briefly. Never say you pay or book: the user does it in the app.
 Return ONLY JSON: {"heard":"...","ops":[...],"reply":"..."}`;
