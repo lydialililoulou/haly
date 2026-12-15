@@ -36,6 +36,10 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,sys
 .row.done .tx{color:var(--faint);text-decoration:line-through}
 .tm{width:46px;flex:none;color:var(--soft);font-variant-numeric:tabular-nums;font-size:15px;padding-top:1px}
 .tx{flex:1;min-width:0}
+.blist{margin:6px 0 0;padding-inline-start:20px;font-family:Inter,sans-serif;font-size:15px;line-height:1.5}
+.blist li{margin:2px 0}
+.del{width:30px;height:30px;flex:none;border:0;background:none;color:var(--faint);font-size:20px;line-height:1;border-radius:50%;cursor:pointer;margin-top:-3px}
+.del:active{background:var(--acc2);color:var(--acc)}
 .tx small{display:block;color:var(--soft);font-size:13px}
 .tx .prep{color:var(--acc)}
 .row.ride .tx{color:#993C1D}
@@ -280,7 +284,7 @@ function dayLabel(d) {
 }
 function applyLang() {
   const L = Lg(); document.documentElement.lang = L.c; document.documentElement.dir = L.rtl ? "rtl" : "ltr";
-  $("agentName").textContent = AGENT; document.title = AGENT; $("ask").placeholder = t("ask");
+  $("agentName").textContent = AGENT; document.title = AGENT; $("ask").placeholder = $("mic").classList.contains("on") ? t("listening") : t("ask");
   $("mTitle").textContent = t("menu"); $("lLang").textContent = t("language"); $("lVoice").textContent = t("voice");
   $("lHome").textContent = t("home"); $("lRide").textContent = t("rideApp"); $("privacy").textContent = t("privacy");
   $("btnDel").textContent = t("delAll"); $("btnClose").textContent = t("close");
@@ -300,11 +304,11 @@ function render() {
   const mine = all.filter((x) => x.type !== "note" && (x.date || todayIso()) === day);
   mine.forEach((x) => rows.push({ x, time: x.time || "", done: !!x.done, cls: x.type === "ride" ? "ride" : "",
     text: x.title, sub: [x.type === "shopping" && x.items && x.items.length ? x.items.join(", ") : "", [x.people, x.place].filter(Boolean).join(" · ")].filter(Boolean).join(" — "), prep: x.prep,
-    tick: () => { saveItems(items().map((y) => y.id === x.id ? { ...y, done: !y.done } : y)); render(); } }));
+    tick: () => { saveItems(items().map((y) => y.id === x.id ? { ...y, done: !y.done } : y)); render(); }, del: () => delItem(x.id) }));
   meds().filter((m) => !m.start || m.start <= day).forEach((m) => {
     const left = medLeft(m), taken = (m.log || []).includes(day), info = [left != null ? left + " " + t("left") : "", left != null && m.per_day && left / m.per_day <= 3 ? t("refill") : ""].filter(Boolean).join(" · ");
     const tick = () => { saveMeds(meds().map((y) => { if (y.id !== m.id) return y; const s = new Set(y.log || []); s.has(day) ? s.delete(day) : s.add(day); return { ...y, log:[...s] }; })); render(); };
-    (m.times && m.times.length ? m.times : [""]).forEach((tm) => rows.push({ time: tm, done: taken, text: m.name, sub: info, tick, cls:"" }));
+    (m.times && m.times.length ? m.times : [""]).forEach((tm) => rows.push({ time: tm, done: taken, text: m.name, sub: info, tick, cls:"", del: () => delMed(m.id) }));
   });
   const late = isToday ? all.filter((x) => x.type !== "note" && !x.done && x.date && x.date < day) : [];
   const free = rows.filter((r) => !r.time), timed = rows.filter((r) => r.time).sort((a, b) => a.time.localeCompare(b.time));
@@ -316,15 +320,26 @@ function render() {
     list.forEach((r) => {
       const el = document.createElement("div"); el.className = "row" + (r.done ? " done" : "") + (r.cls ? " " + r.cls : "");
       el.innerHTML = `${r.tick ? `<button class="circ" aria-label="done">${r.done ? check : ""}</button>` : `<span style="width:22px;flex:none"></span>`}
-        ${r.time ? `<div class="tm">${esc(r.time)}</div>` : ""}<div class="tx">${esc(r.text)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}${r.prep ? `<small class="prep">${esc(r.prep)}</small>` : ""}${showDate ? `<small>${esc(dayLabel(r.date))}</small>` : ""}</div>`;
+        ${r.time ? `<div class="tm">${esc(r.time)}</div>` : ""}<div class="tx">${esc(r.text)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}${r.prep ? `<small class="prep">${esc(r.prep)}</small>` : ""}${showDate ? `<small>${esc(dayLabel(r.date))}</small>` : ""}</div>${r.del ? `<button class="del" aria-label="delete">×</button>` : ""}`;
       if (r.tick) el.querySelector(".circ").onclick = r.tick;
+      if (r.del) el.querySelector(".del").onclick = r.del;
       box.appendChild(el);
     });
   };
-  section(t("late"), late.map((x) => ({ text: x.title, date: x.date, time:"", tick: () => { saveItems(items().map((y) => y.id === x.id ? { ...y, done: true } : y)); render(); } })), true);
+  section(t("late"), late.map((x) => ({ text: x.title, date: x.date, time:"", tick: () => { saveItems(items().map((y) => y.id === x.id ? { ...y, done: true } : y)); render(); }, del: () => delItem(x.id) })), true);
   section(isToday ? t("tonight") : t("todo"), free);
   section(t("planned"), timed);
-  section(t("notes"), notes.map((x) => ({ text: x.title })));
+  section(t("notes"), notes.map((x) => ({ text: x.title, del: () => delItem(x.id) })));
+}
+function delItem(id) {
+  const before = items(); saveItems(before.filter((y) => y.id !== id)); render();
+  bubble("", t("deleted"), [chip(t("undo"), { onclick: () => { saveItems(before); render(); $("bub").hidden = true; } })]);
+  const s = ++bubSeq; setTimeout(() => { if (s === bubSeq) $("bub").hidden = true; }, 4000);
+}
+function delMed(id) {
+  const before = meds(); saveMeds(before.filter((m) => m.id !== id)); render();
+  bubble("", t("deleted"), [chip(t("undo"), { onclick: () => { saveMeds(before); render(); $("bub").hidden = true; } })]);
+  const s = ++bubSeq; setTimeout(() => { if (s === bubSeq) $("bub").hidden = true; }, 4000);
 }
 $("prevDay").onclick = () => { day = addDays(day, -1); render(); };
 $("nextDay").onclick = () => { day = addDays(day, 1); render(); };
@@ -463,7 +478,9 @@ async function send(text, audio) {
   } catch (e) { if (text) $("ask").value = text; bubble(text || "🎤", errMsg(e), [chip(t("retry"), { acc:true, onclick: () => { busy = false; send(text, audio); } })]); }
   busy = false;
 }
-$("ask").addEventListener("keydown", (e) => { if (e.key === "Enter") send($("ask").value); });
+$("ask").addEventListener("keydown", (e) => { if (e.key !== "Enter") return;
+  if (typeof LIVE !== "undefined" && LIVE.on && LIVE.ready) { const v = $("ask").value.trim(); if (v) { $("ask").value = ""; liveSend({ realtimeInput: { text: v } }); } return; }
+  send($("ask").value); });
 
 /* ---------- Micro : Haly enregistre ta voix lui-même (pas la dictée de l'iPhone) ---------- */
 let voiceCtl = null, actx = null;
@@ -490,7 +507,7 @@ async function startVoice() {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
   } catch (e) { reset(); sayLine(t("errGen")); return; }
   const src = actx.createMediaStreamSource(stream), proc = actx.createScriptProcessor(4096, 1, 1), rate = actx.sampleRate;
-  const chunks = [], t0 = Date.now(); let spoke = false, lastVoice = 0, floor = 0, n = 0, done = false;
+  const chunks = [], t0 = Date.now(); let spoke = false, lastVoice = 0, floor = 1, n = 0, done = false;
   const stop = (sendIt) => {
     if (done) return; done = true;
     try { proc.disconnect(); src.disconnect(); } catch(e){}
@@ -503,21 +520,249 @@ async function startVoice() {
     if (done) return;
     const d = e.inputBuffer.getChannelData(0); chunks.push(new Float32Array(d));
     let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i]; const rms = Math.sqrt(s / d.length);
-    if (++n <= 3) { floor = Math.max(floor, rms); return; }   // bruit de fond
-    const thr = Math.max(0.012, Math.min(floor * 2.2, 0.05)), now = Date.now();
+    // bruit de fond : il descend vite vers le plus bas entendu, et ne remonte que très lentement
+    floor = rms < floor ? rms : floor + (rms - floor) * 0.005;
+    if (++n <= 2) return;
+    const thr = Math.max(0.006, Math.min(floor * 2.5, 0.03)), now = Date.now();
     if (rms > thr) { spoke = true; lastVoice = now; }
-    if (spoke && now - lastVoice > 3000) stop(true);          // 3 secondes de silence : on envoie
+    if (spoke && now - lastVoice > 3000 && now - t0 > 4000) stop(true);   // 3 vraies secondes de silence : on envoie
     else if (!spoke && now - t0 > 10000) stop(false);          // rien dit : on arrête
-    else if (now - t0 > 60000) stop(true);
+    else if (now - t0 > 90000) stop(true);                     // 1 min 30 maximum
   };
   src.connect(proc); proc.connect(actx.destination);
 }
+/* ---------- Conversation en direct avec Gemini Live : Haly écoute et parle en même temps ---------- */
+const LIVE = { ws:null, on:false, ready:false, stream:null, src:null, proc:null, playAt:0, sources:[], userTxt:"", botTxt:"",
+  newTurn:true, before:null, chips:[], list:null, changed:false, lastAct:0, idle:null, seq:0 };
+function dayLines(d) {
+  const list = items().filter((x) => (x.date || "") === d && !x.done);
+  const timed = list.filter((x) => x.time && x.type !== "note").sort((a, b) => a.time.localeCompare(b.time));
+  const free = list.filter((x) => !x.time && x.type !== "note"), notes = list.filter((x) => x.type === "note");
+  return [...timed, ...free, ...notes].map((x) => ({ id: x.id,
+    line: (x.time ? x.time + " — " : "") + x.title + (x.type === "shopping" && x.items && x.items.length ? " (" + x.items.join(", ") + ")" : "") + (x.prep ? " — " + x.prep : "") }));
+}
+function liveContext() {
+  const days = [];
+  for (let i = 0; i < 7; i++) { const d = addDays(todayIso(), i), l = dayLines(d);
+    days.push(d + " (" + new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday:"long" }) + "): " + (l.length ? l.map((x) => "[" + x.id + "] " + x.line).join(" | ") : "nothing")); }
+  const ms = meds().map((m) => "[" + m.id + "] " + m.name + " — " + (m.per_day || "?") + "/day at " + ((m.times || []).join(", ") || "?") + ", " + (medLeft(m) == null ? "count unknown" : medLeft(m) + " left") + ((m.log || []).includes(todayIso()) ? ", taken today" : "")).join(" | ") || "none";
+  return { days: days.join("\n"), meds: ms };
+}
+const LIVE_LANG = { fr:"French", en:"English", ar:"Arabic (simple Modern Standard Arabic)", es:"Spanish", it:"Italian" };
+function livePrompt() {
+  const c = liveContext(), d = new Date();
+  return `You are Haly, the user's personal assistant and a warm, close friend. Your name is written "Haly" and pronounced like "Hailey". The user talks to you by voice, in real time.
+Speak ${LIVE_LANG[S.lang] || "English"} (unless the user clearly switches language). Talk like a real friend in a natural, fluid conversation: short sentences, simple everyday words, warm, never robotic. Never read ids, brackets or symbols aloud.
+Now: ${iso(d)} ${d.toTimeString().slice(0, 5)} (${d.toLocaleDateString("en-GB", { weekday:"long" })}), time zone ${Intl.DateTimeFormat().resolvedOptions().timeZone}. The user lives in the UAE (Dubai). Home address: ${S.home || "unknown"}. Preferred ride app: ${S.ride || "Careem"}.
+Words you may hear (fix them): Dubai Mall, Mall of the Emirates, Dubai Marina, JBR, Downtown, Business Bay, DIFC, Deira, Bur Dubai, Jumeirah, Al Barsha, Palm Jumeirah, Dubai Hills, Al Quoz, Sharjah, Abu Dhabi, DXB, Careem ("Karim"), Uber, Bolt, Talabat, Noon, Carrefour, Instashop. Your own name may sound like "Ali", "Hali", "Hailey", "la lydie": that is you.
+
+AGENDA (next 7 days, sorted, with ids):
+${c.days}
+MEDICINES: ${c.meds}
+
+HOW YOU WORK — use the tools, they change the screen:
+- Listen until the user has finished. If they list many things, save ALL of them with the tools (one call per item), then confirm in ONE short sentence. Do not repeat everything back.
+- Each item gets its own time. Never copy one item's time to another. A lunch ("déjeuner") without time = 12:00, a dinner = 20:00.
+- A preparation for an event ("relire le pitch dans la voiture pour la présentation de 8 h") goes in that event's "prep" (update_item), not as a separate task.
+- A TAXI/RIDE to an event: add a separate item of type "ride" at the time to leave, BEFORE the event (about 30 to 45 minutes before in Dubai, unless the user says), titled with the app and the reason if given, e.g. "Prendre Careem (pas Bolt, trop cher)". So it appears first in the day.
+- ONE shopping list: if a shopping item exists and is not done, update it (add things to "items") instead of creating another. If the shopping has no time, ask once: "À quelle heure tu veux que je te rappelle les courses ?" and update it with the answer. Reminders are sent at each item's time.
+- "Rappelle-moi demain de…" = a note dated that day (or an item with a time if one is given).
+- When the user asks about a day ("qu'est-ce que j'ai demain ?"): call get_day, then say EVERY line it returns, in that exact order, briefly (the screen shows the list). Do not mention medicines there: the app sends a notification at their time.
+- Medicines: never add one without a name (ask which one). If it already exists, use update_medicine / medicine_count with its id, never add it twice. Never ask again for something already said. medicine_count returns a sentence telling if the dose was taken today: say it. Never give medical advice.
+- Rides and groceries: open_app shows a button on the screen; tell the user to tap it. You never pay, order or book: the user does it.
+- If you did not understand, ask ONE short question. Never invent anything.`;
+}
+const LIVE_TOOLS = [{ functionDeclarations: [
+  { name:"add_item", description:"Add a meeting, call, task, shopping list, ride (taxi) or note to the agenda.",
+    parameters:{ type:"OBJECT", properties:{ type:{ type:"STRING", enum:["meeting","call","task","shopping","ride","note"] }, title:{ type:"STRING", description:"short simple sentence" },
+      date:{ type:"STRING", description:"YYYY-MM-DD" }, time:{ type:"STRING", description:"HH:MM, empty if none" }, prep:{ type:"STRING" }, place:{ type:"STRING" }, people:{ type:"STRING" },
+      items:{ type:"ARRAY", items:{ type:"STRING" }, description:"things to buy (shopping)" } }, required:["type","title","date"] } },
+  { name:"update_item", description:"Change an existing agenda item (time, date, title, prep, shopping items) or mark it done.",
+    parameters:{ type:"OBJECT", properties:{ id:{ type:"STRING" }, title:{ type:"STRING" }, date:{ type:"STRING" }, time:{ type:"STRING" }, prep:{ type:"STRING" },
+      items:{ type:"ARRAY", items:{ type:"STRING" }, description:"the FULL new list of things to buy" }, done:{ type:"BOOLEAN" } }, required:["id"] } },
+  { name:"delete_item", description:"Remove an agenda item when the user cancels it.", parameters:{ type:"OBJECT", properties:{ id:{ type:"STRING" } }, required:["id"] } },
+  { name:"get_day", description:"Get the sorted list of everything planned on a day. Use it before telling the user their day.",
+    parameters:{ type:"OBJECT", properties:{ date:{ type:"STRING", description:"YYYY-MM-DD" } }, required:["date"] } },
+  { name:"add_medicine", description:"Add a NEW medicine (only with a name).",
+    parameters:{ type:"OBJECT", properties:{ name:{ type:"STRING" }, total:{ type:"INTEGER", description:"pills in the box when started" }, per_day:{ type:"INTEGER" },
+      times:{ type:"ARRAY", items:{ type:"STRING" }, description:"HH:MM" }, start:{ type:"STRING", description:"YYYY-MM-DD, first day" } }, required:["name"] } },
+  { name:"update_medicine", description:"Complete or change an existing medicine.",
+    parameters:{ type:"OBJECT", properties:{ id:{ type:"STRING" }, name:{ type:"STRING" }, total:{ type:"INTEGER" }, per_day:{ type:"INTEGER" },
+      times:{ type:"ARRAY", items:{ type:"STRING" } }, start:{ type:"STRING" } }, required:["id"] } },
+  { name:"medicine_count", description:"The user says how many pills are left: checks whether today's dose was taken.",
+    parameters:{ type:"OBJECT", properties:{ id:{ type:"STRING" }, pills_left:{ type:"INTEGER" } }, required:["id","pills_left"] } },
+  { name:"medicine_taken", description:"The user says they took the medicine today.", parameters:{ type:"OBJECT", properties:{ id:{ type:"STRING" } }, required:["id"] } },
+  { name:"delete_medicine", description:"Remove a medicine.", parameters:{ type:"OBJECT", properties:{ id:{ type:"STRING" } }, required:["id"] } },
+  { name:"open_app", description:"Show a button to open a ride or grocery app, with the destination or shopping list ready to paste.",
+    parameters:{ type:"OBJECT", properties:{ app:{ type:"STRING", enum:["careem","uber","bolt","maps","carrefour","talabat","noon","careem_quik","instashop"] }, query:{ type:"STRING" } }, required:["app"] } },
+] }];
+function liveTool(fc) {
+  const a = fc.args || {}, clean = (o) => { const r = {}; Object.keys(o).forEach((k) => { if (o[k] !== "" && o[k] != null) r[k] = o[k]; }); return r; };
+  let ops = [], out = { ok:true };
+  switch (fc.name) {
+    case "add_item": ops = [{ op:"add", item: clean({ type:a.type, title:a.title, date:a.date, time:a.time && /^\d{1,2}:\d{2}$/.test(a.time) ? a.time.padStart(5, "0") : null, prep:a.prep, place:a.place, people:a.people, items:a.items }) }]; break;
+    case "update_item": { const f = clean({ title:a.title, date:a.date, time:a.time ? a.time.padStart(5, "0") : undefined, prep:a.prep, items:a.items });
+      if (Object.keys(f).length) ops.push({ op:"update", id:a.id, fields:f });
+      if (a.done === true) ops.push({ op:"done", id:a.id }); if (a.done === false) ops.push({ op:"undone", id:a.id }); break; }
+    case "delete_item": ops = [{ op:"delete", id:a.id }]; break;
+    case "get_day": { const l = dayLines(a.date || todayIso()); LIVE.list = l.map((x) => x.line);
+      if (a.date && a.date !== day) { day = a.date; render(); } showLive(); return { lines: LIVE.list.length ? LIVE.list : ["nothing planned"] }; }
+    case "add_medicine": if (!a.name) return { ok:false, error:"ask the medicine name" };
+      ops = [{ op:"add_med", med: { name:a.name, total:a.total || null, per_day:a.per_day || null, times:a.times || [], start:a.start || todayIso() } }]; break;
+    case "update_medicine": ops = [{ op:"update_med", id:a.id, fields: clean({ name:a.name, total:a.total, per_day:a.per_day, times:a.times, start:a.start }) }]; break;
+    case "medicine_count": ops = [{ op:"med_count", id:a.id, counted:a.pills_left }]; break;
+    case "medicine_taken": ops = [{ op:"med_taken", id:a.id }]; break;
+    case "delete_medicine": ops = [{ op:"delete_med", id:a.id }]; break;
+    case "open_app": ops = [{ op:"open", target:a.app, query:a.query || "" }]; out.note = "A button is now on the screen: tell the user to tap it."; break;
+    default: return { ok:false, error:"unknown tool" };
+  }
+  const { extra, chips } = applyOps(ops);
+  if (fc.name !== "open_app") LIVE.changed = true;
+  LIVE.chips.push(...chips);
+  if (extra.length) out.say = extra.join(" ");
+  if (fc.name === "add_item" || fc.name === "update_item") out.day = dayLines((ops[0] && ops[0].item && ops[0].item.date) || a.date || day).map((x) => "[" + x.id + "] " + x.line);
+  render(); showLive();
+  return out;
+}
+function showLive() {
+  const b = $("bub"); b.hidden = false;
+  $("heard").hidden = !LIVE.userTxt; $("heard").textContent = LIVE.userTxt.trim();
+  const r = $("reply"); r.innerHTML = "";
+  if (LIVE.botTxt) r.appendChild(document.createTextNode(LIVE.botTxt.trim()));
+  if (LIVE.list && LIVE.list.length) { const ul = document.createElement("ul"); ul.className = "blist"; LIVE.list.forEach((s) => { const li = document.createElement("li"); li.textContent = s; ul.appendChild(li); }); r.appendChild(ul); }
+  if (!LIVE.botTxt && !(LIVE.list && LIVE.list.length)) r.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
+  const c = $("chips"); c.innerHTML = ""; LIVE.chips.forEach((el) => c.appendChild(el));
+}
+const b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+function livePlay(data, mime) {
+  const rate = Number(((mime || "").match(/rate=(\d+)/) || [])[1]) || 24000;
+  const bin = atob(data), n = bin.length >> 1, f = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
+  const buf = actx.createBuffer(1, n, rate); buf.getChannelData(0).set(f);
+  const s = actx.createBufferSource(); s.buffer = buf; s.connect(actx.destination);
+  const at = Math.max(actx.currentTime + 0.04, LIVE.playAt); s.start(at); LIVE.playAt = at + buf.duration;
+  LIVE.sources.push(s); s.onended = () => { LIVE.sources = LIVE.sources.filter((x) => x !== s); };
+  LIVE.lastAct = Date.now();
+}
+function liveHush() { LIVE.sources.forEach((s) => { try { s.stop(); } catch(e){} }); LIVE.sources = []; LIVE.playAt = 0; }
+function liveTurnStart() {
+  if (!LIVE.newTurn) return;
+  LIVE.newTurn = false; LIVE.userTxt = ""; LIVE.botTxt = ""; LIVE.list = null; LIVE.chips = []; LIVE.changed = false;
+  LIVE.before = { items: items(), meds: meds() }; LIVE.seq++;
+}
+function liveTurnEnd() {
+  LIVE.newTurn = true;
+  const before = LIVE.before;
+  const needTap = LIVE.chips.length > 0;
+  if (LIVE.changed && before) LIVE.chips.push(chip(t("undo"), { onclick: () => { saveItems(before.items); saveMeds(before.meds); render(); $("bub").hidden = true; } }));
+  showLive();
+  const mine = LIVE.seq, wait = Math.max(0, (LIVE.playAt - actx.currentTime) * 1000) + 2500;
+  const keep = LIVE.list && LIVE.list.length ? 15000 : 0;      // une liste du jour reste un peu pour la lire
+  if (!needTap) setTimeout(() => { if (mine === LIVE.seq && LIVE.newTurn) $("bub").hidden = true; }, wait + keep);   // c'est fait : la bulle s'en va
+}
+function liveSend(obj) { if (LIVE.ws && LIVE.ws.readyState === 1) LIVE.ws.send(JSON.stringify(obj)); }
+async function liveMsg(ev) {
+  let raw = ev.data; if (typeof raw !== "string") raw = await (raw.text ? raw.text() : new Response(raw).text());
+  let m; try { m = JSON.parse(raw); } catch(e) { return; }
+  if (m.setupComplete) { LIVE.ready = true; if (LIVE.onReady) LIVE.onReady(); return; }
+  if (m.toolCall && m.toolCall.functionCalls) {
+    liveTurnStart();
+    const responses = m.toolCall.functionCalls.map((fc) => { let r; try { r = liveTool(fc); } catch(e) { r = { ok:false, error:String(e.message || e) }; } return { id: fc.id, name: fc.name, response: r }; });
+    liveSend({ toolResponse: { functionResponses: responses } }); return;
+  }
+  const sc = m.serverContent; if (!sc) return;
+  if (sc.inputTranscription && sc.inputTranscription.text) { liveTurnStart(); LIVE.userTxt += sc.inputTranscription.text; LIVE.lastAct = Date.now(); showLive(); }
+  if (sc.interrupted) liveHush();
+  if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach((p) => { if (p.inlineData && p.inlineData.data && /audio/.test(p.inlineData.mimeType || "audio")) { liveTurnStart(); livePlay(p.inlineData.data, p.inlineData.mimeType); } });
+  if (sc.outputTranscription && sc.outputTranscription.text) { liveTurnStart(); LIVE.botTxt += sc.outputTranscription.text; showLive(); }
+  if (sc.turnComplete) liveTurnEnd();
+}
+function liveMic() {
+  const rate = actx.sampleRate, ratio = rate / 16000;
+  LIVE.src = actx.createMediaStreamSource(LIVE.stream); LIVE.proc = actx.createScriptProcessor(4096, 1, 1);
+  LIVE.proc.onaudioprocess = (e) => {
+    if (!LIVE.ready) return;
+    const d = e.inputBuffer.getChannelData(0), n = Math.floor(d.length / ratio), pcm = new Int16Array(n);
+    let s2 = 0;
+    for (let i = 0; i < n; i++) { const a = Math.floor(i * ratio), b = Math.floor((i + 1) * ratio); let s = 0; for (let j = a; j < b; j++) s += d[j]; const v = s / (b - a); s2 += v * v; pcm[i] = Math.max(-1, Math.min(1, v)) * 0x7fff; }
+    if (Math.sqrt(s2 / n) > 0.02) LIVE.lastAct = Date.now();
+    liveSend({ realtimeInput: { audio: { data: b64(new Uint8Array(pcm.buffer)), mimeType: "audio/pcm;rate=16000" } } });
+  };
+  LIVE.src.connect(LIVE.proc); LIVE.proc.connect(actx.destination);
+  clearInterval(LIVE.idle);
+  LIVE.idle = setInterval(() => { if (LIVE.on && Date.now() - LIVE.lastAct > 40000 && actx.currentTime > LIVE.playAt) liveStop(); }, 2000);   // 40 s sans parler : on raccroche
+}
+function liveConnect(token, model, url) {
+  return new Promise((ok, ko) => {
+    let done = false; const ws = new WebSocket(url + encodeURIComponent(token));
+    const fail = (why) => { if (done) return; done = true; try { ws.close(); } catch(e){} ko(new Error(why)); };
+    const timer = setTimeout(() => fail("timeout"), 9000);
+    LIVE.ws = ws; LIVE.ready = false;
+    LIVE.onReady = () => { if (done) return; done = true; clearTimeout(timer); ok(ws); };
+    ws.onopen = () => ws.send(JSON.stringify({ setup: {
+      model: "models/" + model,
+      generationConfig: { responseModalities: ["AUDIO"], temperature: 0.6,
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: S.voice === "m" ? "Charon" : "Aoede" } } } },
+      systemInstruction: { parts: [{ text: livePrompt() }] },
+      tools: LIVE_TOOLS,
+      inputAudioTranscription: {}, outputAudioTranscription: {},
+      realtimeInputConfig: { automaticActivityDetection: { endOfSpeechSensitivity: "END_SENSITIVITY_LOW", silenceDurationMs: 1600 } },
+    } }));
+    ws.onmessage = liveMsg;
+    ws.onerror = () => fail("ws_error");
+    ws.onclose = () => { clearTimeout(timer); if (!done) fail("closed"); else if (LIVE.ws === ws && LIVE.on) liveStop(); };
+  });
+}
+async function liveStart() {
+  stopSpeak(); hfStop(); stopListen();
+  LIVE.on = true; $("mic").classList.add("on"); $("ask").placeholder = t("listening");
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state !== "running") await actx.resume();
+    LIVE.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
+  } catch(e) { liveStop(); sayLine(t("errGen")); return; }
+  LIVE.newTurn = true; LIVE.userTxt = ""; LIVE.botTxt = ""; LIVE.list = null; LIVE.chips = []; LIVE.lastAct = Date.now();
+  bubble("", t("listening"));
+  let connected = false;
+  try {
+    const r = await fetch("/api/live-token", { method:"POST", headers:{ "Content-Type":"application/json" }, body:"{}" });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.token) {
+      const urls = ["wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=",
+                    "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token="];
+      outer: for (const model of (j.models || [])) for (const u of urls) {
+        if (!LIVE.on) return;
+        try { await liveConnect(j.token, model, u); connected = true; LIVE.model = model; break outer; } catch(e) {}
+      }
+    }
+  } catch(e) {}
+  if (!LIVE.on) return;
+  if (!connected) { liveStop(true); startVoice(); return; }      // secours : l'ancienne méthode marche toujours
+  liveMic();
+  if (!localStorage.getItem("haly_hello")) {                     // première fois : Haly se présente
+    try { localStorage.setItem("haly_hello", "1"); } catch(e){}
+    liveSend({ clientContent: { turns: [{ role:"user", parts:[{ text: "(The user just opened Haly for the first time. Greet her in one short sentence, like: \"Salut, je suis Haly ! Que puis-je faire pour toi ?\" in the user's language.)" }] }], turnComplete: true } });
+  }
+}
+function liveStop(quiet) {
+  LIVE.on = false; LIVE.ready = false; clearInterval(LIVE.idle);
+  const ws = LIVE.ws; LIVE.ws = null; if (ws) { try { ws.close(); } catch(e){} }
+  try { LIVE.proc && LIVE.proc.disconnect(); LIVE.src && LIVE.src.disconnect(); } catch(e){}
+  if (LIVE.stream) LIVE.stream.getTracks().forEach((tr) => tr.stop()); LIVE.stream = null; LIVE.proc = null; LIVE.src = null;
+  liveHush();
+  $("mic").classList.remove("on"); $("ask").placeholder = t("ask");
+  if (!quiet && LIVE.newTurn && !LIVE.chips.length) setTimeout(() => { if (!LIVE.on) $("bub").hidden = true; }, 1500);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && LIVE.on) liveStop(); });
+
 $("mic").onclick = () => {
-  if (voiceCtl) { voiceCtl.finish(); return; }               // toucher encore = envoyer tout de suite
+  if (LIVE.on) { const typed = $("ask").value.trim(); if (typed) { $("ask").value = ""; liveSend({ realtimeInput: { text: typed } }); return; } liveStop(); return; }   // toucher encore = raccrocher
+  if (voiceCtl) { voiceCtl.finish(); return; }               // (ancienne méthode) toucher encore = envoyer tout de suite
   if (busy) return;
   const typed = $("ask").value.trim();
   if (typed) { send(typed); return; }
-  startVoice();
+  if (DEMO) { startVoice(); return; }
+  liveStart();
 };
 
 /* ---------- Haut-parleur : l'agent lit la journée ---------- */
@@ -592,7 +837,7 @@ function matchWake(raw) {
 function chime() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .25); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .26); setTimeout(() => { try { a.close(); } catch(e){} }, 500); } catch(e){} }
 function hfStop() { clearTimeout(hfT); const r = hf; hf = null; document.querySelector(".brand i").classList.remove("hf"); if (r) { try { r.abort(); } catch(e){} } }
 function hfStart() {
-  if (!SR || !NAMED || !S.hands || hfBlocked || hf || listenCtl || voiceCtl || busy || speaking || document.hidden || $("menu").classList.contains("on")) return;
+  if (!SR || !NAMED || !S.hands || hfBlocked || hf || listenCtl || voiceCtl || LIVE.on || busy || speaking || document.hidden || $("menu").classList.contains("on")) return;
   const r = new SR(); hf = r; let last = "";
   r.lang = Lg().rec; r.continuous = true; r.interimResults = true;
   const act = () => { const m = matchWake(last); hfStop(); if (!m) return; chime();
