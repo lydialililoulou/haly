@@ -127,6 +127,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 <script src="/cloud.js"></script>
 <script>
 "use strict";
+try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch(e){}   // iPhone : parler et écouter sans bloquer le micro
 /* ===== NOM DE L'AGENT : à changer seulement ici (et dans manifest.json) ===== */
 const NAME = { latin: "Haly", ar: "هالي",
   wake: ["haly", "ali", "aly", "allie", "ally", "hailey", "haley", "hali", "halie", "hallie", "halley", "hayley", "هالي", "هيلي", "هايلي"] };   // ce que la reconnaissance vocale peut entendre
@@ -206,7 +207,7 @@ async function speak(text, onend) {
     try {
       const r = await ttsFetch(String(text));
       if (id !== speakId) return;
-      player.onended = done; player.onerror = () => { if (id === speakId) robotSpeak(text, done); };
+      player.onended = () => { try { player.removeAttribute("src"); player.load(); } catch(e){} done(); }; player.onerror = () => { if (id === speakId) robotSpeak(text, done); };
       player.src = "data:" + r.mime + ";base64," + r.audio;
       await player.play(); return;
     } catch(e) { if (id !== speakId) return; }
@@ -356,6 +357,10 @@ function applyOps(ops) {
     else if (o.op === "update") all = all.map((x) => x.id === o.id ? { ...x, ...(o.fields || {}), id: x.id } : x);
     else if (o.op === "delete") all = all.filter((x) => x.id !== o.id);
     else if (o.op === "add_med" && o.med) ms.push({ id: uid(), name: o.med.name || "—", total: o.med.total || null, per_day: o.med.per_day || null, times: (o.med.times || []).filter((s) => /^\d{1,2}:\d{2}$/.test(s)).map((s) => s.padStart(5, "0")), start: o.med.start || todayIso(), log: [] });
+    else if (o.op === "update_med" && o.fields) { const f = o.fields, ok = {}; ["name","total","per_day","start"].forEach((k) => { if (f[k] != null && f[k] !== "") ok[k] = f[k]; });
+      if (Array.isArray(f.times)) ok.times = f.times.filter((s) => /^\d{1,2}:\d{2}$/.test(s)).map((s) => s.padStart(5, "0"));
+      ms = ms.map((m) => m.id === o.id ? { ...m, ...ok } : m); }
+    else if (o.op === "delete_med") ms = ms.filter((m) => m.id !== o.id);
     else if (o.op === "med_taken") ms = ms.map((m) => m.id === o.id ? { ...m, log: [...new Set([...(m.log || []), todayIso()])] } : m);
     else if (o.op === "med_count") { const m = ms.find((y) => y.id === o.id); if (m) { const r = checkCount(m, Number(o.counted)); extra.push(r); if (r === t("tookIt")) ms = ms.map((y) => y.id === m.id ? { ...y, log: [...new Set([...(y.log || []), todayIso()])] } : y); } }
     else if (o.op === "ride") {
@@ -426,7 +431,7 @@ async function send(text) {
   try {
     const r = await api({ action:"chat", text });
     const { extra, chips } = applyOps(r.ops);
-    if ((r.ops || []).some((o) => ["add","done","undone","update","delete","add_med","med_taken","ride"].includes(o.op)))
+    if ((r.ops || []).some((o) => ["add","done","undone","update","delete","add_med","update_med","delete_med","med_count","med_taken","ride"].includes(o.op)))
       chips.push(chip(t("undo"), { onclick: () => { saveItems(before.items); saveMeds(before.meds); render(); $("chips").innerHTML = ""; sayLine(t("undone")); } }));
     const reply = [r.reply, ...extra].filter(Boolean).join(" ");
     render(); bubble(r.heard || text, reply, chips);
@@ -513,7 +518,7 @@ function matchWake(raw) {
   for (const w of [NAME.latin, NAME.ar, ...(NAME.wake || [])].filter(Boolean).map(norm)) { const i = w ? n.indexOf(" " + w + " ") : -1; if (i >= 0) return { rest: n.slice(i + w.length + 1).trim() }; }
   return null;
 }
-function chime() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .25); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .26); } catch(e){} }
+function chime() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .25); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .26); setTimeout(() => { try { a.close(); } catch(e){} }, 500); } catch(e){} }
 function hfStop() { clearTimeout(hfT); const r = hf; hf = null; document.querySelector(".brand i").classList.remove("hf"); if (r) { try { r.abort(); } catch(e){} } }
 function hfStart() {
   if (!SR || !NAMED || !S.hands || hfBlocked || hf || listenCtl || busy || speaking || document.hidden || $("menu").classList.contains("on")) return;
