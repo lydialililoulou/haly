@@ -504,10 +504,10 @@ async function startVoice() {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state !== "running") await actx.resume();
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:false } });
   } catch (e) { reset(); sayLine(t("errGen")); return; }
   const src = actx.createMediaStreamSource(stream), proc = actx.createScriptProcessor(4096, 1, 1), rate = actx.sampleRate;
-  const chunks = [], t0 = Date.now(); let spoke = false, lastVoice = 0, floor = 1, n = 0, done = false;
+  const chunks = [], t0 = Date.now(); let spoke = false, lastVoice = 0, floor = 1, peak = 0, n = 0, done = false;
   const stop = (sendIt) => {
     if (done) return; done = true;
     try { proc.disconnect(); src.disconnect(); } catch(e){}
@@ -523,7 +523,8 @@ async function startVoice() {
     // bruit de fond : il descend vite vers le plus bas entendu, et ne remonte que très lentement
     floor = rms < floor ? rms : floor + (rms - floor) * 0.005;
     if (++n <= 2) return;
-    const thr = Math.max(0.006, Math.min(floor * 2.5, 0.03)), now = Date.now();
+    if (rms > peak) peak = rms; else peak *= 0.9995;           // niveau de ta voix
+    const thr = Math.max(0.006, Math.min(floor * 2.5, 0.03), peak * 0.18), now = Date.now();   // le silence = nettement plus bas que ta voix
     if (rms > thr) { spoke = true; lastVoice = now; }
     if (spoke && now - lastVoice > 3000 && now - t0 > 4000) stop(true);   // 3 vraies secondes de silence : on envoie
     else if (!spoke && now - t0 > 10000) stop(false);          // rien dit : on arrête
@@ -570,6 +571,7 @@ HOW YOU WORK — use the tools, they change the screen:
 - When the user asks about a day ("qu'est-ce que j'ai demain ?"): call get_day, then say EVERY line it returns, in that exact order, briefly (the screen shows the list). Do not mention medicines there: the app sends a notification at their time.
 - Medicines: never add one without a name (ask which one). If it already exists, use update_medicine / medicine_count with its id, never add it twice. Never ask again for something already said. medicine_count returns a sentence telling if the dose was taken today: say it. Never give medical advice.
 - Rides and groceries: open_app shows a button on the screen; tell the user to tap it. You never pay, order or book: the user does it.
+- LOGIC CHECK before saving: every title must make sense in real life. A ride destination is a real place the user said (or the event's place); "au lieu de Bolt" is a preference, never a place. People's names: keep what the user says (e.g. "M. Hadibi").
 - If you did not understand, ask ONE short question. Never invent anything.`;
 }
 const LIVE_TOOLS = [{ functionDeclarations: [
@@ -710,7 +712,7 @@ function liveConnect(token, model, url) {
     } }));
     ws.onmessage = liveMsg;
     ws.onerror = () => fail("ws_error");
-    ws.onclose = () => { clearTimeout(timer); if (!done) fail("closed"); else if (LIVE.ws === ws && LIVE.on) liveStop(); };
+    ws.onclose = (ev) => { clearTimeout(timer); LIVE.closeInfo = "(" + ev.code + (ev.reason ? " " + ev.reason : "") + ")"; if (!done) fail("closed"); else if (LIVE.ws === ws && LIVE.on) liveStop(); };
   });
 }
 async function liveStart() {
@@ -723,21 +725,22 @@ async function liveStart() {
   } catch(e) { liveStop(); sayLine(t("errGen")); return; }
   LIVE.newTurn = true; LIVE.userTxt = ""; LIVE.botTxt = ""; LIVE.list = null; LIVE.chips = []; LIVE.lastAct = Date.now();
   bubble("", t("listening"));
-  let connected = false;
+  let connected = false, why = "";
   try {
     const r = await fetch("/api/live-token", { method:"POST", headers:{ "Content-Type":"application/json" }, body:"{}" });
     const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.token) why = "jeton " + r.status + (j.detail ? " " + j.detail : j.error ? " " + j.error : "");
     if (r.ok && j.token) {
       const urls = ["wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=",
                     "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token="];
       outer: for (const model of (j.models || [])) for (const u of urls) {
         if (!LIVE.on) return;
-        try { await liveConnect(j.token, model, u); connected = true; LIVE.model = model; break outer; } catch(e) {}
+        try { await liveConnect(j.token, model, u); connected = true; LIVE.model = model; break outer; } catch(e) { why = model + " : " + (e.message || e) + (LIVE.closeInfo ? " " + LIVE.closeInfo : ""); }
       }
     }
-  } catch(e) {}
+  } catch(e) { why = String(e.message || e); }
   if (!LIVE.on) return;
-  if (!connected) { liveStop(true); startVoice(); return; }      // secours : l'ancienne méthode marche toujours
+  if (!connected) { liveStop(true); LIVE.why = why; startVoice(); $("bub").hidden = false; $("heard").hidden = false; $("heard").textContent = "⚠️ Direct : " + why.slice(0, 160); return; }      // secours : l'ancienne méthode marche toujours
   liveMic();
   if (!localStorage.getItem("haly_hello")) {                     // première fois : Haly se présente
     try { localStorage.setItem("haly_hello", "1"); } catch(e){}
