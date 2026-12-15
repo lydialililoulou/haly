@@ -222,6 +222,7 @@ let listenCtl = null;
 function listen(owner, lang, onText, onEnd) {
   if (!SR) { onEnd && onEnd("", true); return; }
   if (listenCtl && listenCtl.owner === owner) { listenCtl.finish(); return; }   // 2e toucher = fini
+  const wasBusy = !!hf || speaking;               // le micro ou le son étaient pris : on laisse l'iPhone les libérer
   stopListen(); stopSpeak(); hfStop();
   const ctl = { owner, base:"", text:"", gotSpeech:false, done:false, userStop:false, t0:Date.now(), lastRes:0, silence:null, guard:null };
   listenCtl = ctl; recOwner = owner;
@@ -248,12 +249,13 @@ function listen(owner, lang, onText, onEnd) {
       if (ctl.done) return;
       const quiet = ctl.gotSpeech ? Date.now() - ctl.lastRes : Date.now() - ctl.t0;
       const tooEarly = !ctl.userStop && Date.now() - ctl.t0 < 90000 && quiet < (ctl.gotSpeech ? 3000 : 10000);
-      if (tooEarly) { ctl.base = ctl.text; try { start(); } catch(e) { end(); } return; }   // le téléphone a coupé trop tôt : on continue
+      if (tooEarly) { ctl.base = ctl.text; setTimeout(() => { if (ctl.done) return; try { start(); } catch(e) { end(); } }, 250); return; }   // le téléphone a coupé trop tôt : on continue
       end();
     };
     r.start();
   };
-  try { start(); onText && onText("", true); } catch(e) { end(true); }
+  onText && onText("", true);
+  setTimeout(() => { if (ctl.done) return; try { start(); } catch(e) { end(true); } }, wasBusy ? 550 : 0);
 }
 function stopListen() {
   if (listenCtl) { listenCtl.done = true; clearTimeout(listenCtl.silence); clearTimeout(listenCtl.guard); listenCtl = null; }
@@ -427,7 +429,8 @@ async function send(text) {
     if ((r.ops || []).some((o) => ["add","done","undone","update","delete","add_med","med_taken","ride"].includes(o.op)))
       chips.push(chip(t("undo"), { onclick: () => { saveItems(before.items); saveMeds(before.meds); render(); $("chips").innerHTML = ""; sayLine(t("undone")); } }));
     const reply = [r.reply, ...extra].filter(Boolean).join(" ");
-    render(); bubble(r.heard || text, reply, chips); speak(reply);
+    render(); bubble(r.heard || text, reply, chips);
+    speak(reply, () => setTimeout(() => { if (/[?؟]\s*$/.test(reply.trim()) && !listenCtl && !busy) $("mic").onclick(); }, 300));   // une question : Haly écoute ta réponse
   } catch (e) { bubble(text, errMsg(e)); }
   busy = false;
 }
