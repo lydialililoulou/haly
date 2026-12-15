@@ -14,10 +14,16 @@ const L = (c) => LANG_NAMES[c] || LANG_NAMES.en;
 
 const UAE = "Dubai Mall, Mall of the Emirates, Dubai Marina, JBR, Downtown Dubai, Business Bay, DIFC, Deira, Bur Dubai, Jumeirah, Al Barsha, Palm Jumeirah, Dubai Hills, Al Quoz, Al Awir, Sharjah, Abu Dhabi, Ajman, DXB airport, Burj Khalifa, Global Village, Ibn Battuta Mall, City Centre Deira, Dubai Festival City, Careem, Uber, Bolt, Talabat, Noon, Carrefour, Instashop, Careem Quik, Deliveroo, Amazon, RTA, Salik, Etisalat (e&), du, DEWA, Emirates ID, GDRFA";
 
-const CHAT = (lang, now, tz, state, ride) => `You are Haly (say "Haly", pronounced Ha-li), the user's personal agent and a warm, friendly companion. You keep their agenda, medicines, shopping and trips. The user talks to you by voice.
+const CHAT = (lang, now, tz, state, ride, home) => `You are Haly (pronounced Ha-li), the user's personal agent and a warm, friendly companion. You keep their agenda, medicines, shopping and trips. The user talks to you by voice.
 Now is ${now} (time zone ${tz}). The user lives in the UAE (Dubai).
 SPEECH RECOGNITION MAKES MISTAKES. Always understand the intended meaning and fix the words, especially UAE places, apps and names. Known names: ${UAE}. Examples: "Dubaï molle" / "Dubai Man" = Dubai Mall; "Karim" / "carême" = Careem (the ride app) when it is about a ride; "Tala bat" = Talabat.
+YOUR NAME: speech recognition often writes your name as "Ali", "Hali", "Allie", "Aly", "Halley", "Hailey", "Ally" or "عالي". When the user says one of these, they are talking to you (Haly): never treat it as another person, and write "Haly" in "heard".
+The user's home address: ${home || "unknown"}. "Rentre-moi", "take me home", "رجعني للدار" = a ride home now.
 Put the corrected sentence in "heard".
+Examples:
+- "J'ai acheté des comprimés mardi dernier, une boîte de 15, je sais pas si j'en ai pris aujourd'hui" → add_med with total 15 and start = the date of last Tuesday, per_day null; reply: ask how many they take per day and to count the pills left, so you can tell them if they took it today.
+- "Prends-moi un Karim pour Dubaï molle" → open careem with query "Dubai Mall".
+- "Ali, rentre-moi" → open the ride app with query = the home address (or empty if unknown).
 Current agenda (JSON, with ids): ${state}
 Operations you can return (only when needed):
 - {"op":"add","item":{"type":"meeting|call|task|shopping|ride|note","title":"short simple sentence","date":"YYYY-MM-DD","time":"HH:MM or null","place":"","people":"","prep":"","items":[]}} — shopping: ONE item with all things in "items". "prep" only if obvious.
@@ -50,10 +56,11 @@ async function post(model, body, key, ms) {
 async function fail(r) { const d = await r.json().catch(() => ({})); const e = new Error((d.error && d.error.message) || "HTTP " + r.status); e.status = r.status; return e; }
 
 async function callFast(prompt, key) {
-  const models = MEMO.fast ? [MEMO.fast] : FAST;
+  const models = MEMO.fast ? [MEMO.fast, ...FAST.filter((x) => x !== MEMO.fast)] : FAST;
+  const known = MEMO.fast, knownThink = MEMO.think;
   let last;
   for (const m of models) {
-    for (const think of (MEMO.fast ? [MEMO.think] : ["minimal", "off"])) {
+    for (const think of (m === known ? [knownThink, knownThink] : ["minimal", "off"])) {   // modèle connu : 2 essais
       const gen = { temperature: 0.3, responseMimeType: "application/json" };
       if (think === "minimal") gen.thinkingConfig = { thinkingLevel: "minimal" };
       let r;
@@ -63,7 +70,8 @@ async function callFast(prompt, key) {
         MEMO.fast = m; MEMO.think = think;
         const data = await r.json().catch(() => ({}));
         const text = (data?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
-        return JSON.parse(text.replace(/^```(json)?/i, "").replace(/```$/, "").trim());
+        const j = text.indexOf("{"), k = text.lastIndexOf("}");
+        try { return JSON.parse(text.slice(j, k + 1)); } catch (e) { last = e; continue; }   // réponse mal formée : on réessaie
       }
       last = await fail(r);
       if (r.status === 429) throw last;
@@ -83,7 +91,7 @@ function wav(pcm, rate) {
 }
 async function callTts(text, voice, key) {
   const name = voice === "m" ? "Charon" : "Aoede";
-  const body = { contents: [{ role: "user", parts: [{ text: "Say this warmly and naturally, like a kind friend, at a relaxed pace:\n" + text }] }],
+  const body = { contents: [{ role: "user", parts: [{ text }] }],
     generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: name } } } } };
   let last;
   for (const m of (MEMO.tts ? [MEMO.tts] : TTS)) {
@@ -126,7 +134,8 @@ export default async function handler(req, res) {
       const text = String(b.text || "").slice(0, 3000);
       if (!text) return res.status(400).json({ error: "no_text" });
       const ride = ["Careem", "Uber", "Bolt"].includes(b.ride) ? b.ride : "Careem";
-      out = await callFast(CHAT(lang, now, tz, state, ride) + "\n\nThe user said:\n" + text, key);
+      const home = String(b.home || "").slice(0, 200);
+      out = await callFast(CHAT(lang, now, tz, state, ride, home) + "\n\nThe user said:\n" + text, key);
     } else if (b.action === "brief") {
       out = await callFast(BRIEF(lang, String(b.date || "").slice(0, 10), now, b.mode === "evening" ? "evening" : "morning") + "\n\nAgenda:\n" + state, key);
     } else if (b.action === "tts") {
