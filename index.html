@@ -38,6 +38,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,sys
 .tx{flex:1;min-width:0}
 .blist{margin:6px 0 0;padding-inline-start:20px;font-family:Inter,sans-serif;font-size:15px;line-height:1.5}
 .blist li{margin:2px 0}
+.rowbtn{display:inline-block;margin-top:7px;padding:7px 14px;border-radius:999px;background:var(--acc);color:#fff;font-size:14px;font-weight:500;text-decoration:none}
 .del{width:30px;height:30px;flex:none;border:0;background:none;color:var(--faint);font-size:20px;line-height:1;border-radius:50%;cursor:pointer;margin-top:-3px}
 .del:active{background:var(--acc2);color:var(--acc)}
 .tx small{display:block;color:var(--soft);font-size:13px}
@@ -304,6 +305,7 @@ function render() {
   const mine = all.filter((x) => x.type !== "note" && (x.date || todayIso()) === day);
   mine.forEach((x) => rows.push({ x, time: x.time || "", done: !!x.done, cls: x.type === "ride" ? "ride" : "",
     text: x.title, sub: [x.type === "shopping" && x.items && x.items.length ? x.items.join(", ") : "", [x.people, x.place].filter(Boolean).join(" · ")].filter(Boolean).join(" — "), prep: x.prep,
+    app: x.type === "ride" ? rideApp(x) : null,
     tick: () => { saveItems(items().map((y) => y.id === x.id ? { ...y, done: !y.done } : y)); render(); }, del: () => delItem(x.id) }));
   meds().filter((m) => !m.start || m.start <= day).forEach((m) => {
     const left = medLeft(m), taken = (m.log || []).includes(day), info = [left != null ? left + " " + t("left") : "", left != null && m.per_day && left / m.per_day <= 3 ? t("refill") : ""].filter(Boolean).join(" · ");
@@ -320,7 +322,7 @@ function render() {
     list.forEach((r) => {
       const el = document.createElement("div"); el.className = "row" + (r.done ? " done" : "") + (r.cls ? " " + r.cls : "");
       el.innerHTML = `${r.tick ? `<button class="circ" aria-label="done">${r.done ? check : ""}</button>` : `<span style="width:22px;flex:none"></span>`}
-        ${r.time ? `<div class="tm">${esc(r.time)}</div>` : ""}<div class="tx">${esc(r.text)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}${r.prep ? `<small class="prep">${esc(r.prep)}</small>` : ""}${showDate ? `<small>${esc(dayLabel(r.date))}</small>` : ""}</div>${r.del ? `<button class="del" aria-label="delete">×</button>` : ""}`;
+        ${r.time ? `<div class="tm">${esc(r.time)}</div>` : ""}<div class="tx">${esc(r.text)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}${r.prep ? `<small class="prep">${esc(r.prep)}</small>` : ""}${r.app && !r.done ? `<a class="rowbtn" href="${esc(r.app.href)}" target="_blank" rel="noopener">${esc(r.app.label)}</a>` : ""}${showDate ? `<small>${esc(dayLabel(r.date))}</small>` : ""}</div>${r.del ? `<button class="del" aria-label="delete">×</button>` : ""}`;
       if (r.tick) el.querySelector(".circ").onclick = r.tick;
       if (r.del) el.querySelector(".del").onclick = r.del;
       box.appendChild(el);
@@ -330,6 +332,11 @@ function render() {
   section(isToday ? t("tonight") : t("todo"), free);
   section(t("planned"), timed);
   section(t("notes"), notes.map((x) => ({ text: x.title, del: () => delItem(x.id) })));
+}
+function rideApp(x) {
+  const txt = (x.title + " " + (x.prep || "")).toLowerCase(), k = /uber/.test(txt) ? "uber" : /bolt/.test(txt) && !/pas bolt|not bolt|au lieu de bolt|instead of bolt/.test(txt) ? "bolt" : /careem|karim/.test(txt) ? "careem" : String(S.ride || "Careem").toLowerCase();
+  const href = k === "uber" && x.place ? "https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[formatted_address]=" + encodeURIComponent(x.place) : LINKS[k] || LINKS.careem;
+  return { href, label: t("openApp") + " " + (NAMES[k] || "Careem") };
 }
 function delItem(id) {
   const before = items(); saveItems(before.filter((y) => y.id !== id)); render();
@@ -549,6 +556,7 @@ function liveContext() {
   const ms = meds().map((m) => "[" + m.id + "] " + m.name + " — " + (m.per_day || "?") + "/day at " + ((m.times || []).join(", ") || "?") + ", " + (medLeft(m) == null ? "count unknown" : medLeft(m) + " left") + ((m.log || []).includes(todayIso()) ? ", taken today" : "")).join(" | ") || "none";
   return { days: days.join("\n"), meds: ms };
 }
+const UAE_GLOSSARY = "UAE GLOSSARY — know these words, always write them exactly like this, and understand what they are:\nRIDES & TRANSPORT: Careem = the ride-hailing (VTC/taxi) app, also delivery. Speech recognition writes it \"Karim\", \"Kareem\", \"Carim\", \"carême\": when it is about a ride, a car, a taxi, a VTC, Bolt or Uber, it is ALWAYS Careem (the app), never a person. Only \"Monsieur Karim\" / \"M. Karim\" is a person. Uber, Bolt = other ride apps. Hala = Dubai taxi booked via Careem. RTA = Dubai roads & transport authority. Salik = road toll. Nol = metro/bus card. Dubai Metro (red and green lines), tram.\nPLACES: Dubai Mall (next to Burj Khalifa, Downtown Dubai). Mall of the Emirates = \"MOE\" (often heard \"MOI\", \"M.O.E\"), the big mall in Al Barsha with Ski Dubai. Ibn Battuta Mall, City Centre Deira, Dubai Festival City, Dubai Hills Mall, Global Village. Areas: Downtown, Business Bay, DIFC, Dubai Marina, JBR, Palm Jumeirah, Jumeirah, Al Barsha, Al Quoz, Deira, Bur Dubai, Al Karama, Al Qusais, Mirdif, Dubai Silicon Oasis, JLT, JVC, Al Awir (Al Aweer, area on the edge of Dubai with government service centres, e.g. GDRFA, and the central fruit & vegetable market). DXB = Dubai airport, DWC = Al Maktoum airport. Other emirates: Sharjah, Abu Dhabi, Ajman, Ras Al Khaimah, Fujairah, Umm Al Quwain.\nADMINISTRATION: GDRFA = Dubai residency & foreigners affairs (people say \"Al Jawazat\", الجوازات): visas, residence. Amer = GDRFA visa service centres. ICP = federal identity & citizenship. Emirates ID = the ID card. Tasheel = labour (MOHRE) service centres. DET (formerly DED) = Dubai Economy & Tourism: trade licences. Ejari = rental contract registration. DLD = Dubai Land Department. DEWA = electricity & water. Etisalat (e&), du = phone/internet. Dubai Police.\nSHOPPING & DELIVERY: Carrefour, Lulu, Spinneys, Waitrose, Choithrams, Union Coop, Talabat, Noon, Amazon.ae, Instashop, Careem Quik, Deliveroo.\nArabic words: yalla, inshallah, habibi, khalas, mashallah = normal speech, not tasks.\nIf a place or name is not clear, ask ONE short question instead of guessing.";
 const LIVE_LANG = { fr:"French", en:"English", ar:"Arabic (simple Modern Standard Arabic)", es:"Spanish", it:"Italian" };
 function livePrompt() {
   const c = liveContext(), d = new Date();
@@ -556,7 +564,7 @@ function livePrompt() {
 ALWAYS speak ${LIVE_LANG[S.lang] || "English"}, from the very first word, even if you hear another language, noise or the TV. Switch only if the user clearly asks you to.
 BACKGROUND NOISE: a TV, music or other people talking in the room are NOT the user. If what you hear is not clearly the user talking to you, stay silent and do nothing. Talk like a real friend in a natural, fluid conversation: short sentences, simple everyday words, warm, never robotic. Never read ids, brackets or symbols aloud.
 Now: ${iso(d)} ${d.toTimeString().slice(0, 5)} (${d.toLocaleDateString("en-GB", { weekday:"long" })}), time zone ${Intl.DateTimeFormat().resolvedOptions().timeZone}. The user lives in the UAE (Dubai). Home address: ${S.home || "unknown"}. Preferred ride app: ${S.ride || "Careem"}.
-Words you may hear (fix them): Dubai Mall, Mall of the Emirates, Dubai Marina, JBR, Downtown, Business Bay, DIFC, Deira, Bur Dubai, Jumeirah, Al Barsha, Palm Jumeirah, Dubai Hills, Al Quoz, Sharjah, Abu Dhabi, DXB, Careem ("Karim"), Uber, Bolt, Talabat, Noon, Carrefour, Instashop. Your own name may sound like "Ali", "Hali", "Hailey", "la lydie": that is you.
+${UAE_GLOSSARY}
 
 AGENDA (next 7 days, sorted, with ids):
 ${c.days}
@@ -571,7 +579,7 @@ HOW YOU WORK — use the tools, they change the screen:
 - "Rappelle-moi demain de…" = a note dated that day (or an item with a time if one is given).
 - When the user asks about a day ("qu'est-ce que j'ai demain ?"): call get_day, then say EVERY line it returns, in that exact order, briefly (the screen shows the list). Do not mention medicines there: the app sends a notification at their time.
 - Medicines: never add one without a name (ask which one). If it already exists, use update_medicine / medicine_count with its id, never add it twice. Never ask again for something already said. medicine_count returns a sentence telling if the dose was taken today: say it. Never give medical advice.
-- RIDES AND GROCERIES NOW: as soon as the user wants a ride now ("prends-moi un Careem", "commande-moi un taxi") or to order groceries now, call open_app IMMEDIATELY, the first time, without asking for confirmation (query = destination or shopping list). Then say: "Touche le bouton Careem sur l'écran." The phone does not let you open the app yourself: the user taps the button. You never pay, order or book: the user does it.
+- RIDES AND GROCERIES NOW: as soon as the user wants a ride now ("prends-moi un Careem", "commande-moi un taxi") or to order groceries now, call open_app IMMEDIATELY, the first time, without asking for confirmation (query = destination or shopping list). Only AFTER open_app returned shown:true, say: "Touche le bouton Careem sur l'écran." Never say a button is there if you did not call open_app in this turn. If the user says they don't see it, call open_app again right away, never insist. Each ride in the agenda also has its own "Ouvrir Careem" button on its line. The phone does not let you open the app yourself: the user taps the button. You never pay, order or book: the user does it.
 - NAMES: once a name is said or saved (in this conversation or in the agenda), always reuse the same spelling. If you hear a name that sounds like one of them, it is that one.
 - LOGIC CHECK before saving: every title must make sense in real life. A ride destination is a real place the user said (or the event's place); "au lieu de Bolt" is a preference, never a place. People's names: keep what the user says (e.g. "M. Hadibi").
 - If you did not understand, ask ONE short question. Never invent anything.`;
@@ -600,8 +608,15 @@ const LIVE_TOOLS = [{ functionDeclarations: [
   { name:"open_app", description:"Show a button to open a ride or grocery app, with the destination or shopping list ready to paste.",
     parameters:{ type:"OBJECT", properties:{ app:{ type:"STRING", enum:["careem","uber","bolt","maps","carrefour","talabat","noon","careem_quik","instashop"] }, query:{ type:"STRING" } }, required:["app"] } },
 ] }];
+const RIDE_CTX = /\b(bolt|uber|taxi|vtc|ride|careem|voiture|chauffeur|course|trajet|aller|prendre)\b|تاكسي|كريم/i;
+function fixUae(str, force) {
+  if (!str) return str;
+  if (!force && !RIDE_CTX.test(str)) return str;
+  return String(str).replace(/(\b(?:m\.|monsieur|mr\.?)\s+)?\b(karim|kareem|karem|carim|kerim|careme)\b/gi, (m, pre) => pre ? m : "Careem");   // « M. Karim » reste une personne
+}
 function liveTool(fc) {
-  const a = fc.args || {}, clean = (o) => { const r = {}; Object.keys(o).forEach((k) => { if (o[k] !== "" && o[k] != null) r[k] = o[k]; }); return r; };
+  const a = fc.args || {}; ["title","prep","query","place"].forEach((k) => { if (a[k]) a[k] = fixUae(a[k], a.type === "ride" || fc.name === "open_app"); });
+  const clean = (o) => { const r = {}; Object.keys(o).forEach((k) => { if (o[k] !== "" && o[k] != null) r[k] = o[k]; }); return r; };
   let ops = [], out = { ok:true };
   switch (fc.name) {
     case "add_item": ops = [{ op:"add", item: clean({ type:a.type, title:a.title, date:a.date, time:a.time && /^\d{1,2}:\d{2}$/.test(a.time) ? a.time.padStart(5, "0") : null, prep:a.prep, place:a.place, people:a.people, items:a.items }) }]; break;
@@ -617,7 +632,7 @@ function liveTool(fc) {
     case "medicine_count": ops = [{ op:"med_count", id:a.id, counted:a.pills_left }]; break;
     case "medicine_taken": ops = [{ op:"med_taken", id:a.id }]; break;
     case "delete_medicine": ops = [{ op:"delete_med", id:a.id }]; break;
-    case "open_app": ops = [{ op:"open", target:a.app, query:a.query || "" }]; out.note = "A button is now on the screen: tell the user to tap it."; break;
+    case "open_app": ops = [{ op:"open", target:a.app, query:a.query || "" }]; out.shown = true; out.button = t("openApp") + " " + (NAMES[a.app] || a.app); out.note = "The button is now on the screen: tell the user to tap it."; break;
     default: return { ok:false, error:"unknown tool" };
   }
   const { extra, chips } = applyOps(ops);
@@ -651,7 +666,7 @@ function livePlay(data, mime) {
 function liveHush() { LIVE.sources.forEach((s) => { try { s.stop(); } catch(e){} }); LIVE.sources = []; LIVE.playAt = 0; }
 function liveTurnStart() {
   if (!LIVE.newTurn) return;
-  LIVE.newTurn = false; LIVE.userTxt = ""; LIVE.botTxt = ""; LIVE.list = null; LIVE.chips = []; LIVE.changed = false;
+  LIVE.newTurn = false; LIVE.userTxt = ""; LIVE.botTxt = ""; LIVE.list = null; LIVE.chips = LIVE.chips.filter((c) => c.tagName === "A"); LIVE.changed = false;   // un bouton d'appli reste
   LIVE.before = { items: items(), meds: meds() }; LIVE.seq++;
 }
 function liveTurnEnd() {
