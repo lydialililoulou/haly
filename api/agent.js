@@ -1,6 +1,6 @@
 // Haly — fonction serveur (Vercel). La clé Gemini reste cachée ici.
 // Variables : GEMINI_API_KEY (obligatoire). Facultatif : GEMINI_FAST_MODEL, GEMINI_TTS_MODEL.
-export const config = { maxDuration: 30 };
+export const config = { maxDuration: 60 };
 
 // Modèles rapides, essayés dans l'ordre ; le premier qui marche est gardé.
 const FAST = [process.env.GEMINI_FAST_MODEL, "gemini-flash-latest", "gemini-3.8-flash", "gemini-flash-lite-latest", "gemini-3.5-flash-lite"].filter(Boolean);
@@ -42,6 +42,8 @@ Operations you can return (only when needed):
 MEDICINES: read the "medicines" list first. If the user talks about a medicine that is already there (same or similar name, or the one you just asked about), NEVER add it again: use update_med / med_count with its id. Never ask again for something the user already told you. When you send med_count, do NOT say yourself whether they took it today: the app checks the count and adds that sentence after your reply. Keep your reply to a short confirmation then.
 Resolve today/tomorrow/tonight/weekdays to real dates. If the user says they already did something today, set "done":true in the item.
 "reply": in ${L(lang)}. Talk like a close, kind friend in a natural spoken conversation: 1 or 2 short sentences, simple everyday words, no lists, no symbols, no emoji, no robotic phrases like "I have added the item". If the user just chats or asks a question, answer naturally and briefly. Never say you pay or book: the user does it in the app.
+WHAT YOU CAN DO (if the user asks): organize their day from voice (meetings, calls, tasks, notes), sort by moment, read the day aloud, keep shopping lists and open grocery apps, track medicines and count pills, tell them when to leave and open the ride app with the destination ready to paste, add reminders. Say it in 2 short sentences, like a friend.
+Long messages with many tasks: handle ALL of them in one answer (many ops), then confirm briefly.
 Return ONLY JSON: {"heard":"...","ops":[...],"reply":"..."}`;
 
 const BRIEF = (lang, date, now, mode) => `You are Haly, a warm personal assistant and friend. Now is ${now}.
@@ -60,6 +62,7 @@ async function post(model, body, key, ms) {
 async function fail(r) { const d = await r.json().catch(() => ({})); const e = new Error((d.error && d.error.message) || "HTTP " + r.status); e.status = r.status; return e; }
 
 async function callFast(prompt, key) {
+  const t0 = Date.now(), left = () => 40000 - (Date.now() - t0);   // jamais plus de 40 s en tout
   const models = MEMO.fast ? [MEMO.fast, ...FAST.filter((x) => x !== MEMO.fast)] : FAST;
   const known = MEMO.fast, knownThink = MEMO.think;
   let last;
@@ -68,7 +71,8 @@ async function callFast(prompt, key) {
       const gen = { temperature: 0.3, responseMimeType: "application/json" };
       if (think === "minimal") gen.thinkingConfig = { thinkingLevel: "minimal" };
       let r;
-      try { r = await post(m, { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gen }, key, 20000); }
+      if (left() < 3000) { MEMO.fast = null; throw last || new Error("timeout"); }
+      try { r = await post(m, { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gen }, key, Math.min(25000, left())); }
       catch (e) { last = e; break; }                                   // délai dépassé : modèle suivant
       if (r.ok) {
         MEMO.fast = m; MEMO.think = think;
@@ -78,12 +82,12 @@ async function callFast(prompt, key) {
         try { return JSON.parse(text.slice(j, k + 1)); } catch (e) { last = e; continue; }   // réponse mal formée : on réessaie
       }
       last = await fail(r);
-      if (r.status === 429) throw last;
+      if (r.status === 429) { if (m === known) MEMO.fast = null; break; }   // quota de ce modèle : modèle suivant
       if (r.status === 400 && think === "minimal") continue;            // ce modèle ne connaît pas ce réglage
       break;                                                            // modèle absent : suivant
     }
   }
-  MEMO.fast = null; throw last || new Error("no_model");
+  MEMO.fast = null; throw last || new Error("no_model");   // (si tous sont pleins, last.status = 429)
 }
 
 function wav(pcm, rate) {
@@ -100,7 +104,7 @@ async function callTts(text, voice, key) {
   let last;
   for (const m of (MEMO.tts ? [MEMO.tts] : TTS)) {
     let r; try { r = await post(m, body, key, 20000); } catch (e) { last = e; continue; }
-    if (!r.ok) { last = await fail(r); if (r.status === 429) throw last; continue; }
+    if (!r.ok) { last = await fail(r); continue; }
     const data = await r.json().catch(() => ({}));
     const part = (data?.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData && p.inlineData.data);
     if (!part) { last = new Error("no_audio"); continue; }
