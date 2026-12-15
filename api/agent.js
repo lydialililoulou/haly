@@ -31,7 +31,7 @@ Operations you can return (only when needed):
 - {"op":"done","id":"..."} / {"op":"undone","id":"..."}
 - {"op":"update","id":"...","fields":{...}}
 - {"op":"delete","id":"..."} only if the user cancels or asks to remove.
-- {"op":"add_med","med":{"name":"","total":number|null,"per_day":number|null,"times":["HH:MM"],"start":"YYYY-MM-DD"}} — never invent a dose; if per_day is unknown, ask.
+- {"op":"add_med","med":{"name":"","total":number|null,"per_day":number|null,"times":["HH:MM"],"start":"YYYY-MM-DD"}} — never invent a dose; if per_day is unknown, ask. NEVER add a medicine without a name: if the user says "j'en prends une" and no medicine is known, ask which one.
 - {"op":"update_med","id":"...","fields":{"per_day":number,"total":number,"start":"YYYY-MM-DD","times":["HH:MM"],"name":""}} to complete or change a medicine that is already in the agenda.
 - {"op":"delete_med","id":"..."} only if the user asks to remove it.
 - {"op":"med_taken","id":"..."}
@@ -154,7 +154,7 @@ export default async function handler(req, res) {
       out = await callFast(CHAT(lang, now, tz, state, ride, home) + "\n\nThe user said:\n" + text, key);
     } else if (b.action === "voice") {
       const audio = String(b.audio || "");
-      if (!audio || audio.length > 4000000) return res.status(400).json({ error: "bad_audio" });
+      if (!audio || audio.length > 4300000) return res.status(400).json({ error: "bad_audio" });
       const ride = ["Careem", "Uber", "Bolt"].includes(b.ride) ? b.ride : "Careem";
       const home = String(b.home || "").slice(0, 200);
       out = await callFast(CHAT(lang, now, tz, state, ride, home) + "\n\nThe user's voice message is attached (audio). Listen carefully, understand it, and write what they said (corrected) in \"heard\".", key,
