@@ -425,29 +425,76 @@ async function api(payload) {
 }
 const errMsg = (e) => e && e.code === "busy" ? t("errBusy") : t("errGen");
 let busy = false;
-async function send(text) {
-  text = (text || "").trim(); if (!text || busy) return;
-  busy = true; stopSpeak(); $("ask").value = ""; bubble(text, null);
+async function send(text, audio) {
+  text = (text || "").trim(); if ((!text && !audio) || busy) return;
+  busy = true; stopSpeak(); $("ask").value = ""; bubble(text || "🎤 …", null);
   const before = { items: items(), meds: meds() };
   try {
-    const r = await api({ action:"chat", text });
+    const r = await api(audio ? { action:"voice", audio } : { action:"chat", text });
     const { extra, chips } = applyOps(r.ops);
     if ((r.ops || []).some((o) => ["add","done","undone","update","delete","add_med","update_med","delete_med","med_count","med_taken","ride"].includes(o.op)))
       chips.push(chip(t("undo"), { onclick: () => { saveItems(before.items); saveMeds(before.meds); render(); $("chips").innerHTML = ""; sayLine(t("undone")); } }));
     const reply = [r.reply, ...extra].filter(Boolean).join(" ");
     render(); bubble(r.heard || text, reply, chips);
-    speak(reply, () => setTimeout(() => { if (/[?؟]\s*$/.test(reply.trim()) && !listenCtl && !busy) $("mic").onclick(); }, 300));   // une question : Haly écoute ta réponse
-  } catch (e) { $("ask").value = text; bubble(text, errMsg(e), [chip(t("retry"), { acc:true, onclick: () => { busy = false; send(text); } })]); }
+    speak(reply, () => setTimeout(() => { if (/[?؟]\s*$/.test(reply.trim()) && !voiceCtl && !busy) $("mic").onclick(); }, 300));   // une question : Haly écoute ta réponse
+  } catch (e) { if (text) $("ask").value = text; bubble(text || "🎤", errMsg(e), [chip(t("retry"), { acc:true, onclick: () => { busy = false; send(text, audio); } })]); }
   busy = false;
 }
 $("ask").addEventListener("keydown", (e) => { if (e.key === "Enter") send($("ask").value); });
+
+/* ---------- Micro : Haly enregistre ta voix lui-même (pas la dictée de l'iPhone) ---------- */
+let voiceCtl = null, actx = null;
+function toWav(chunks, inRate, outRate) {
+  let len = 0; chunks.forEach((c) => (len += c.length));
+  const all = new Float32Array(len); let o = 0; chunks.forEach((c) => { all.set(c, o); o += c.length; });
+  const ratio = inRate / outRate, n = Math.floor(all.length / ratio), pcm = new Int16Array(n);
+  for (let i = 0; i < n; i++) { const a = Math.floor(i * ratio), b = Math.min(all.length, Math.floor((i + 1) * ratio)); let s = 0; for (let j = a; j < b; j++) s += all[j]; const v = s / Math.max(1, b - a); pcm[i] = Math.max(-1, Math.min(1, v)) * 0x7fff; }
+  const buf = new ArrayBuffer(44 + pcm.length * 2), dv = new DataView(buf), w = (p, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(p + i, str.charCodeAt(i)); };
+  w(0, "RIFF"); dv.setUint32(4, 36 + pcm.length * 2, true); w(8, "WAVE"); w(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, outRate, true); dv.setUint32(28, outRate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, "data"); dv.setUint32(40, pcm.length * 2, true);
+  new Int16Array(buf, 44).set(pcm);
+  const bytes = new Uint8Array(buf); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function startVoice() {
+  stopSpeak(); hfStop(); stopListen();
+  $("mic").classList.add("on"); $("ask").placeholder = t("listening");
+  const reset = () => { voiceCtl = null; $("mic").classList.remove("on"); $("ask").placeholder = t("ask"); };
+  let stream;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state !== "running") await actx.resume();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
+  } catch (e) { reset(); sayLine(t("errGen")); return; }
+  const src = actx.createMediaStreamSource(stream), proc = actx.createScriptProcessor(4096, 1, 1), rate = actx.sampleRate;
+  const chunks = [], t0 = Date.now(); let spoke = false, lastVoice = 0, floor = 0, n = 0, done = false;
+  const stop = (sendIt) => {
+    if (done) return; done = true;
+    try { proc.disconnect(); src.disconnect(); } catch(e){}
+    stream.getTracks().forEach((tr) => tr.stop());          // on rend le micro tout de suite : rien ne reste bloqué
+    reset();
+    if (sendIt && spoke) send("", toWav(chunks, rate, 16000));
+  };
+  voiceCtl = { finish: () => stop(true), cancel: () => stop(false) };
+  proc.onaudioprocess = (e) => {
+    if (done) return;
+    const d = e.inputBuffer.getChannelData(0); chunks.push(new Float32Array(d));
+    let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i]; const rms = Math.sqrt(s / d.length);
+    if (++n <= 3) { floor = Math.max(floor, rms); return; }   // bruit de fond
+    const thr = Math.max(0.012, Math.min(floor * 2.2, 0.05)), now = Date.now();
+    if (rms > thr) { spoke = true; lastVoice = now; }
+    if (spoke && now - lastVoice > 3000) stop(true);          // 3 secondes de silence : on envoie
+    else if (!spoke && now - t0 > 10000) stop(false);          // rien dit : on arrête
+    else if (now - t0 > 60000) stop(true);
+  };
+  src.connect(proc); proc.connect(actx.destination);
+}
 $("mic").onclick = () => {
+  if (voiceCtl) { voiceCtl.finish(); return; }               // toucher encore = envoyer tout de suite
   if (busy) return;
   const typed = $("ask").value.trim();
-  if (typed && !listenCtl) { send(typed); return; }
-  $("mic").classList.add("on"); $("ask").placeholder = t("listening");
-  listen("main", Lg().rec, (txt) => { if (txt) $("ask").value = txt; },
-    (txt) => { $("mic").classList.remove("on"); $("ask").placeholder = t("ask"); if (txt) send(txt); });
+  if (typed) { send(typed); return; }
+  startVoice();
 };
 
 /* ---------- Haut-parleur : l'agent lit la journée ---------- */
@@ -522,7 +569,7 @@ function matchWake(raw) {
 function chime() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .25); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .26); setTimeout(() => { try { a.close(); } catch(e){} }, 500); } catch(e){} }
 function hfStop() { clearTimeout(hfT); const r = hf; hf = null; document.querySelector(".brand i").classList.remove("hf"); if (r) { try { r.abort(); } catch(e){} } }
 function hfStart() {
-  if (!SR || !NAMED || !S.hands || hfBlocked || hf || listenCtl || busy || speaking || document.hidden || $("menu").classList.contains("on")) return;
+  if (!SR || !NAMED || !S.hands || hfBlocked || hf || listenCtl || voiceCtl || busy || speaking || document.hidden || $("menu").classList.contains("on")) return;
   const r = new SR(); hf = r; let last = "";
   r.lang = Lg().rec; r.continuous = true; r.interimResults = true;
   const act = () => { const m = matchWake(last); hfStop(); if (!m) return; chime();
