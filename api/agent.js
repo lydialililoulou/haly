@@ -1,56 +1,111 @@
-// Agent personnel — fonction serveur (Vercel). La clé Gemini reste cachée ici.
-// Variables : GEMINI_API_KEY (obligatoire), GEMINI_MODEL (facultatif).
-const MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
+// Haly — fonction serveur (Vercel). La clé Gemini reste cachée ici.
+// Variables : GEMINI_API_KEY (obligatoire). Facultatif : GEMINI_FAST_MODEL, GEMINI_TTS_MODEL.
+export const config = { maxDuration: 30 };
+
+// Modèles rapides, essayés dans l'ordre ; le premier qui marche est gardé.
+const FAST = [process.env.GEMINI_FAST_MODEL, "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-flash-latest"].filter(Boolean);
+const TTS = [process.env.GEMINI_TTS_MODEL, "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"].filter(Boolean);
 
 const LANG_NAMES = {
-  ar: "Arabic (simple Modern Standard Arabic). Add full diacritics (tashkeel) so a text-to-speech voice reads it well",
-  en: "English (simple, warm)", fr: "French (simple, warm)", es: "Spanish (simple, warm)", it: "Italian (simple, warm)",
+  ar: "Arabic (simple Modern Standard Arabic, with full diacritics/tashkeel so it is read well aloud)",
+  en: "English", fr: "French", es: "Spanish", it: "Italian",
 };
 const L = (c) => LANG_NAMES[c] || LANG_NAMES.en;
 
-const CHAT = (lang, now, tz, state) => `You are ${"Lio"}, a calm and smart personal agent that keeps the user's agenda. The user talks to you by voice (speech recognition may contain small mistakes: understand the meaning). Now is ${now} (time zone ${tz}). The user lives in the UAE (Dubai).
-Current agenda (JSON, with ids): ${state}
-Read what the user says and UPDATE the agenda with operations. Each sentence can add, complete, move, change or remove things.
-Operations:
-- {"op":"add","item":{"type":"meeting|call|task|shopping|ride|note","title":"one short simple sentence","date":"YYYY-MM-DD","time":"HH:MM or null","place":"","people":"","prep":"","items":[]}}  — shopping: ONE item with all things to buy in "items". "prep" only if obvious (e.g. "take your laptop with the PowerPoint").
-- {"op":"done","id":"..."}  when the user says they did something ("I finished the PowerPoint").
-- {"op":"undone","id":"..."}
-- {"op":"update","id":"...","fields":{...}}  to change date/time/title/items (e.g. add an item to the shopping list).
-- {"op":"delete","id":"..."}  only if the user cancels it or asks to remove it.
-- {"op":"add_med","med":{"name":"","total":number or null,"per_day":number or null,"times":["HH:MM"],"start":"YYYY-MM-DD"}}  — never invent a dose; if per_day is unknown, ask in the reply.
-- {"op":"med_taken","id":"..."}  when the user says they took it today.
-- {"op":"med_count","id":"...","counted":number}  when the user tells how many pills are left (the app does the maths). If the user is unsure whether they took it and gives no number, ask them to count the pills left.
-- {"op":"ride","to":"place","arrive":"HH:MM","date":"YYYY-MM-DD","travel_min":number,"leave_at":"HH:MM","book_at":"HH:MM","app":"Careem|Uber|Bolt"}  when the user asks when to leave: estimate typical driving time in Dubai for that hour (rush hours ~7-9:30 and 17-20), leave_at = arrival - travel - 10 min margin, book_at = leave_at - 10 min. Say it is an estimate and that Google Maps shows live traffic. Default app: ${"${ride}"}.
-- {"op":"open","target":"maps|careem|uber|bolt|carrefour|talabat|noon|careem_quik|instashop","query":"destination or shopping list"}  when the user wants to order groceries or a ride: you PREPARE, the user confirms and pays in the app. You never pay or book.
-- {"op":"calendar","ids":["..."]}  when the user wants reminders in their phone calendar.
-Resolve today/tomorrow/tonight/weekdays to real dates. Things the user says they already did today: add them with the item and then a "done" op is not needed — set "done":true inside the item.
-"reply": 1 to 3 short spoken sentences in ${L(lang)}, warm, saying what you changed or answering. No lists, no symbols, no emoji.
-Return ONLY JSON: {"ops":[...],"reply":"..."}`;
+const UAE = "Dubai Mall, Mall of the Emirates, Dubai Marina, JBR, Downtown Dubai, Business Bay, DIFC, Deira, Bur Dubai, Jumeirah, Al Barsha, Palm Jumeirah, Dubai Hills, Al Quoz, Al Awir, Sharjah, Abu Dhabi, Ajman, DXB airport, Burj Khalifa, Global Village, Ibn Battuta Mall, City Centre Deira, Dubai Festival City, Careem, Uber, Bolt, Talabat, Noon, Carrefour, Instashop, Careem Quik, Deliveroo, Amazon, RTA, Salik, Etisalat (e&), du, DEWA, Emirates ID, GDRFA";
 
-const BRIEF = (lang, date, now, mode) => `You are a calm personal assistant speaking to the user. Now is ${now}.
-${mode === "evening" ? "Give the evening review: what is done today (briefly), what is still to do tonight, and what is planned for tomorrow." : "Give the briefing for " + date + ": in time order, each meeting/call/task with its time, any preparation to remember, departure times, medicines to take, shopping, notes."}
-Speak in ${L(lang)}, warm and short, like a good human assistant. 3 to 7 short sentences. No lists, no symbols, no emoji. Use only the agenda given; never invent anything.
+const CHAT = (lang, now, tz, state, ride) => `You are Haly (say "Haly", pronounced Ha-li), the user's personal agent and a warm, friendly companion. You keep their agenda, medicines, shopping and trips. The user talks to you by voice.
+Now is ${now} (time zone ${tz}). The user lives in the UAE (Dubai).
+SPEECH RECOGNITION MAKES MISTAKES. Always understand the intended meaning and fix the words, especially UAE places, apps and names. Known names: ${UAE}. Examples: "Dubaï molle" / "Dubai Man" = Dubai Mall; "Karim" / "carême" = Careem (the ride app) when it is about a ride; "Tala bat" = Talabat.
+Put the corrected sentence in "heard".
+Current agenda (JSON, with ids): ${state}
+Operations you can return (only when needed):
+- {"op":"add","item":{"type":"meeting|call|task|shopping|ride|note","title":"short simple sentence","date":"YYYY-MM-DD","time":"HH:MM or null","place":"","people":"","prep":"","items":[]}} — shopping: ONE item with all things in "items". "prep" only if obvious.
+- {"op":"done","id":"..."} / {"op":"undone","id":"..."}
+- {"op":"update","id":"...","fields":{...}}
+- {"op":"delete","id":"..."} only if the user cancels or asks to remove.
+- {"op":"add_med","med":{"name":"","total":number|null,"per_day":number|null,"times":["HH:MM"],"start":"YYYY-MM-DD"}} — never invent a dose; if per_day is unknown, ask.
+- {"op":"med_taken","id":"..."}
+- {"op":"med_count","id":"...","counted":number} when the user says how many pills are left.
+- {"op":"ride","to":"place","arrive":"HH:MM","date":"YYYY-MM-DD","travel_min":number,"leave_at":"HH:MM","book_at":"HH:MM","app":"Careem|Uber|Bolt"} when the user must BE somewhere at a given time: estimate typical Dubai driving time (rush hours ~7-9:30 and 17-20), leave_at = arrival - travel - 10 min, book_at = leave_at - 10 min. Default app: ${ride}.
+- {"op":"open","target":"careem|uber|bolt|maps|carrefour|talabat|noon|careem_quik|instashop","query":"destination or shopping list"} when the user wants to go somewhere NOW or order groceries now. For a ride now, target = the ride app (default ${ride}) and query = the corrected destination.
+- {"op":"calendar","ids":["..."]} when the user wants reminders in their phone calendar.
+Resolve today/tomorrow/tonight/weekdays to real dates. If the user says they already did something today, set "done":true in the item.
+"reply": in ${L(lang)}. Talk like a close, kind friend in a natural spoken conversation: 1 or 2 short sentences, simple everyday words, no lists, no symbols, no emoji, no robotic phrases like "I have added the item". If the user just chats or asks a question, answer naturally and briefly. Never say you pay or book: the user does it in the app.
+Return ONLY JSON: {"heard":"...","ops":[...],"reply":"..."}`;
+
+const BRIEF = (lang, date, now, mode) => `You are Haly, a warm personal assistant and friend. Now is ${now}.
+${mode === "evening" ? "Give the evening review: what is done today (briefly), what is still to do tonight, and what is planned for tomorrow." : "Give the briefing for " + date + ": in time order, each meeting/call/task with its time, preparation to remember, departure times, medicines, shopping, notes."}
+Speak in ${L(lang)}, warm, natural and short, like a friend. 2 to 6 short sentences. No lists, no symbols, no emoji. Use only the agenda given; never invent anything. If the agenda is empty, say so kindly in one sentence.
 Return ONLY JSON: {"speech":"..."}`;
 
-let THINK = null;
-async function callGemini(parts, key) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(key)}`;
-  const gen = { temperature: 0.2, responseMimeType: "application/json" };
-  const send = (lvl) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: lvl === "none" ? gen : { ...gen, thinkingConfig: { thinkingLevel: lvl } } }) });
-  let r;
-  for (const lvl of (THINK ? [THINK] : ["minimal", "low", "none"])) { r = await send(lvl); if (r.status === 400 && lvl !== "none") continue; THINK = lvl; break; }
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error((data.error && data.error.message) || "HTTP " + r.status); e.status = r.status; throw e; }
-  const text = (data?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
-  return JSON.parse(text.replace(/^```(json)?/i, "").replace(/```$/, "").trim());
+const MEMO = { fast: null, think: null, tts: null };
+async function post(model, body, key, ms) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+  } finally { clearTimeout(timer); }
+}
+async function fail(r) { const d = await r.json().catch(() => ({})); const e = new Error((d.error && d.error.message) || "HTTP " + r.status); e.status = r.status; return e; }
+
+async function callFast(prompt, key) {
+  const models = MEMO.fast ? [MEMO.fast] : FAST;
+  let last;
+  for (const m of models) {
+    for (const think of (MEMO.fast ? [MEMO.think] : ["minimal", "off"])) {
+      const gen = { temperature: 0.3, responseMimeType: "application/json" };
+      if (think === "minimal") gen.thinkingConfig = { thinkingLevel: "minimal" };
+      let r;
+      try { r = await post(m, { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gen }, key, 20000); }
+      catch (e) { last = e; break; }                                   // délai dépassé : modèle suivant
+      if (r.ok) {
+        MEMO.fast = m; MEMO.think = think;
+        const data = await r.json().catch(() => ({}));
+        const text = (data?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
+        return JSON.parse(text.replace(/^```(json)?/i, "").replace(/```$/, "").trim());
+      }
+      last = await fail(r);
+      if (r.status === 429) throw last;
+      if (r.status === 400 && think === "minimal") continue;            // ce modèle ne connaît pas ce réglage
+      break;                                                            // modèle absent : suivant
+    }
+  }
+  MEMO.fast = null; throw last || new Error("no_model");
+}
+
+function wav(pcm, rate) {
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0); h.writeUInt32LE(36 + pcm.length, 4); h.write("WAVE", 8); h.write("fmt ", 12);
+  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24);
+  h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write("data", 36); h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
+}
+async function callTts(text, voice, key) {
+  const name = voice === "m" ? "Charon" : "Aoede";
+  const body = { contents: [{ role: "user", parts: [{ text: "Say this warmly and naturally, like a kind friend, at a relaxed pace:\n" + text }] }],
+    generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: name } } } } };
+  let last;
+  for (const m of (MEMO.tts ? [MEMO.tts] : TTS)) {
+    let r; try { r = await post(m, body, key, 20000); } catch (e) { last = e; continue; }
+    if (!r.ok) { last = await fail(r); if (r.status === 429) throw last; continue; }
+    const data = await r.json().catch(() => ({}));
+    const part = (data?.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData && p.inlineData.data);
+    if (!part) { last = new Error("no_audio"); continue; }
+    MEMO.tts = m;
+    const mime = part.inlineData.mimeType || "";
+    if (/wav|mpeg|mp3|ogg/i.test(mime)) return { audio: part.inlineData.data, mime };
+    const rate = Number((mime.match(/rate=(\d+)/) || [])[1]) || 24000;
+    return { audio: wav(Buffer.from(part.inlineData.data, "base64"), rate).toString("base64"), mime: "audio/wav" };
+  }
+  MEMO.tts = null; throw last || new Error("no_tts");
 }
 
 const HITS = new Map();
 function tooMany(ip) {
   const now = Date.now(), list = (HITS.get(ip) || []).filter((t) => now - t < 600000);
   list.push(now); HITS.set(ip, list); if (HITS.size > 5000) HITS.clear();
-  return list.length > 60;
+  return list.length > 150;
 }
 
 export default async function handler(req, res) {
@@ -71,9 +126,13 @@ export default async function handler(req, res) {
       const text = String(b.text || "").slice(0, 3000);
       if (!text) return res.status(400).json({ error: "no_text" });
       const ride = ["Careem", "Uber", "Bolt"].includes(b.ride) ? b.ride : "Careem";
-      out = await callGemini([{ text: CHAT(lang, now, tz, state).replace("${ride}", ride) + "\n\nThe user said:\n" + text }], key);
+      out = await callFast(CHAT(lang, now, tz, state, ride) + "\n\nThe user said:\n" + text, key);
     } else if (b.action === "brief") {
-      out = await callGemini([{ text: BRIEF(lang, String(b.date || "").slice(0, 10), now, b.mode === "evening" ? "evening" : "morning") + "\n\nAgenda:\n" + state }], key);
+      out = await callFast(BRIEF(lang, String(b.date || "").slice(0, 10), now, b.mode === "evening" ? "evening" : "morning") + "\n\nAgenda:\n" + state, key);
+    } else if (b.action === "tts") {
+      const text = String(b.text || "").slice(0, 1200);
+      if (!text) return res.status(400).json({ error: "no_text" });
+      out = await callTts(text, b.voice === "m" ? "m" : "f", key);
     } else return res.status(400).json({ error: "bad_action" });
     return res.status(200).json({ ok: true, result: out });
   } catch (e) {
