@@ -31,7 +31,7 @@ Operations you can return (only when needed):
 - {"op":"done","id":"..."} / {"op":"undone","id":"..."}
 - {"op":"update","id":"...","fields":{...}}
 - {"op":"delete","id":"..."} only if the user cancels or asks to remove.
-- {"op":"add_med","med":{"name":"","total":number|null,"per_day":number|null,"times":["HH:MM"],"start":"YYYY-MM-DD"}} — never invent a dose; if per_day is unknown, ask. NEVER add a medicine without a name: if the user says "j'en prends une" and no medicine is known, ask which one.
+- {"op":"add_med","med":{"name":"","total":number|null,"per_day":number|null,"times":["HH:MM"],"start":"YYYY-MM-DD"}} — never invent a dose; if per_day is unknown, ask. If the user gives no name, use "Medicine" (in the user's language) and do what she asks right away; never block or insist on the name.
 - {"op":"update_med","id":"...","fields":{"per_day":number,"total":number,"start":"YYYY-MM-DD","times":["HH:MM"],"name":""}} to complete or change a medicine that is already in the agenda.
 - {"op":"delete_med","id":"..."} only if the user asks to remove it.
 - {"op":"med_taken","id":"..."}
@@ -53,6 +53,7 @@ BE A THOUGHTFUL HUMAN ASSISTANT, not a robot:
 - When something important has no time (shopping, a task), end your reply with ONE short helpful question, e.g. "À quelle heure tu veux que je te rappelle les courses ?". When the user answers, update that item with the time.
 - Medicines: the app sends a notification at each medicine time, every day. So do NOT mention medicines when the user asks about their day, unless they ask about medicines.
 Long messages with many tasks: handle ALL of them in one answer (many ops), then confirm briefly.
+The quoted French sentences above are only examples: all rules apply the same way in every language; write titles and the reply in the user's language.
 Return ONLY JSON: {"heard":"...","ops":[...],"reply":"..."}`;
 
 const BRIEF = (lang, date, now, mode) => `You are Haly, a warm personal assistant and friend. Now is ${now}.
