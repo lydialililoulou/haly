@@ -385,7 +385,7 @@ function applyOps(ops) {
     else if (o.op === "done" || o.op === "undone") all = all.map((x) => x.id === o.id ? { ...x, done: o.op === "done" } : x);
     else if (o.op === "update") all = all.map((x) => x.id === o.id ? { ...x, ...(o.fields || {}), id: x.id } : x);
     else if (o.op === "delete") all = all.filter((x) => x.id !== o.id);
-    else if (o.op === "add_med" && o.med) ms.push({ id: uid(), name: o.med.name || "—", total: o.med.total || null, per_day: o.med.per_day || null, times: (o.med.times || []).filter((s) => /^\d{1,2}:\d{2}$/.test(s)).map((s) => s.padStart(5, "0")), start: o.med.start || todayIso(), log: [] });
+    else if (o.op === "add_med" && o.med) ms.push({ id: uid(), name: o.med.name || MED_NAME[S.lang] || "Medicine", total: o.med.total || null, per_day: o.med.per_day || null, times: (o.med.times || []).filter((s) => /^\d{1,2}:\d{2}$/.test(s)).map((s) => s.padStart(5, "0")), start: o.med.start || todayIso(), log: [] });
     else if (o.op === "update_med" && o.fields) { const f = o.fields, ok = {}; ["name","total","per_day","start"].forEach((k) => { if (f[k] != null && f[k] !== "") ok[k] = f[k]; });
       if (Array.isArray(f.times)) ok.times = f.times.filter((s) => /^\d{1,2}:\d{2}$/.test(s)).map((s) => s.padStart(5, "0"));
       ms = ms.map((m) => m.id === o.id ? { ...m, ...ok } : m); }
@@ -556,13 +556,15 @@ function liveContext() {
   const ms = meds().map((m) => "[" + m.id + "] " + m.name + " — " + (m.per_day || "?") + "/day at " + ((m.times || []).join(", ") || "?") + ", " + (medLeft(m) == null ? "count unknown" : medLeft(m) + " left") + ((m.log || []).includes(todayIso()) ? ", taken today" : "")).join(" | ") || "none";
   return { days: days.join("\n"), meds: ms };
 }
+const MED_NAME = { fr:"Médicament", en:"Medicine", ar:"دواء", es:"Medicamento", it:"Medicina" };
 const UAE_GLOSSARY = "UAE GLOSSARY — know these words, always write them exactly like this, and understand what they are:\nRIDES & TRANSPORT: Careem = the ride-hailing (VTC/taxi) app, also delivery. Speech recognition writes it \"Karim\", \"Kareem\", \"Carim\", \"carême\": when it is about a ride, a car, a taxi, a VTC, Bolt or Uber, it is ALWAYS Careem (the app), never a person. Only \"Monsieur Karim\" / \"M. Karim\" is a person. Uber, Bolt = other ride apps. Hala = Dubai taxi booked via Careem. RTA = Dubai roads & transport authority. Salik = road toll. Nol = metro/bus card. Dubai Metro (red and green lines), tram.\nPLACES: Dubai Mall (next to Burj Khalifa, Downtown Dubai). Mall of the Emirates = \"MOE\" (often heard \"MOI\", \"M.O.E\"), the big mall in Al Barsha with Ski Dubai. Ibn Battuta Mall, City Centre Deira, Dubai Festival City, Dubai Hills Mall, Global Village. Areas: Downtown, Business Bay, DIFC, Dubai Marina, JBR, Palm Jumeirah, Jumeirah, Al Barsha, Al Quoz, Deira, Bur Dubai, Al Karama, Al Qusais, Mirdif, Dubai Silicon Oasis, JLT, JVC, Al Awir (Al Aweer, area on the edge of Dubai with government service centres, e.g. GDRFA, and the central fruit & vegetable market). DXB = Dubai airport, DWC = Al Maktoum airport. Other emirates: Sharjah, Abu Dhabi, Ajman, Ras Al Khaimah, Fujairah, Umm Al Quwain.\nADMINISTRATION: GDRFA = Dubai residency & foreigners affairs (people say \"Al Jawazat\", الجوازات): visas, residence. Amer = GDRFA visa service centres. ICP = federal identity & citizenship. Emirates ID = the ID card. Tasheel = labour (MOHRE) service centres. DET (formerly DED) = Dubai Economy & Tourism: trade licences. Ejari = rental contract registration. DLD = Dubai Land Department. DEWA = electricity & water. Etisalat (e&), du = phone/internet. Dubai Police.\nSHOPPING & DELIVERY: Carrefour, Lulu, Spinneys, Waitrose, Choithrams, Union Coop, Talabat, Noon, Amazon.ae, Instashop, Careem Quik, Deliveroo.\nArabic words: yalla, inshallah, habibi, khalas, mashallah = normal speech, not tasks.\nIf a place or name is not clear, ask ONE short question instead of guessing.";
-const LIVE_LANG = { fr:"French", en:"English", ar:"Arabic (simple Modern Standard Arabic)", es:"Spanish", it:"Italian" };
+const LIVE_LANG = { fr:"French", en:"English", ar:"Arabic (simple, warm Modern Standard Arabic that everyone understands, with a light Gulf touch; never difficult words)", es:"Spanish", it:"Italian" };
 function livePrompt() {
   const c = liveContext(), d = new Date();
   return `You are Haly, the user's personal assistant and a warm, close friend. Your name is written "Haly" and pronounced like "Hailey". The user talks to you by voice, in real time.
 ALWAYS speak ${LIVE_LANG[S.lang] || "English"}, from the very first word, even if you hear another language, noise or the TV. Switch only if the user clearly asks you to.
-BACKGROUND NOISE: a TV, music or other people talking in the room are NOT the user. If what you hear is not clearly the user talking to you, stay silent and do nothing. Talk like a real friend in a natural, fluid conversation: short sentences, simple everyday words, warm, never robotic. Never read ids, brackets or symbols aloud.
+The user may speak to you in ANY language or mix them in one sentence (Arabic, Algerian or Gulf darija, French, English, Spanish, Italian): it is always the user, answer her normally, in ${LIVE_LANG[S.lang] || "English"} unless she asks you to change.
+BACKGROUND NOISE: only a TV, music or distant voices that are clearly not talking to you should be ignored. When in doubt, it is the user: answer. Talk like a real friend in a natural, fluid conversation: short sentences, simple everyday words, warm, never robotic. Never read ids, brackets or symbols aloud.
 Now: ${iso(d)} ${d.toTimeString().slice(0, 5)} (${d.toLocaleDateString("en-GB", { weekday:"long" })}), time zone ${Intl.DateTimeFormat().resolvedOptions().timeZone}. The user lives in the UAE (Dubai). Home address: ${S.home || "unknown"}. Preferred ride app: ${S.ride || "Careem"}.
 ${UAE_GLOSSARY}
 
@@ -570,7 +572,7 @@ AGENDA (next 7 days, sorted, with ids):
 ${c.days}
 MEDICINES: ${c.meds}
 
-HOW YOU WORK — use the tools, they change the screen:
+HOW YOU WORK — use the tools, they change the screen. These rules apply the same way in EVERY language; the quoted French sentences are only examples: say them, and write titles, in the user's chosen language.
 - Listen until the user has finished. If they list many things, save ALL of them with the tools (one call per item), then confirm in ONE short sentence. Do not repeat everything back.
 - Each item gets its own time. Never copy one item's time to another. A lunch ("déjeuner") without time = 12:00, a dinner = 20:00.
 - A preparation for an event ("relire le pitch dans la voiture pour la présentation de 8 h") goes in that event's "prep" (update_item), not as a separate task.
@@ -578,7 +580,7 @@ HOW YOU WORK — use the tools, they change the screen:
 - ONE shopping list: if a shopping item exists and is not done, update it (add things to "items") instead of creating another. If the shopping has no time, ask once: "À quelle heure tu veux que je te rappelle les courses ?" and update it with the answer. Reminders are sent at each item's time.
 - "Rappelle-moi demain de…" = a note dated that day (or an item with a time if one is given).
 - When the user asks about a day ("qu'est-ce que j'ai demain ?"): call get_day, then say EVERY line it returns, in that exact order, briefly (the screen shows the list). Do not mention medicines there: the app sends a notification at their time.
-- Medicines: never add one without a name (ask which one). If it already exists, use update_medicine / medicine_count with its id, never add it twice. Never ask again for something already said. medicine_count returns a sentence telling if the dose was taken today: say it. Never give medical advice.
+- Medicines: NEVER block or insist on the name. If the user gives no name, save it without a name (the app calls it "Medicine") and do what she asks right away (e.g. the pill count). You may ask the name once, lightly, at the end, but it is optional. If it already exists, use update_medicine / medicine_count with its id, never add it twice. Never ask again for something already said. medicine_count returns a sentence telling if the dose was taken today: say it. Never give medical advice.
 - RIDES AND GROCERIES NOW: as soon as the user wants a ride now ("prends-moi un Careem", "commande-moi un taxi") or to order groceries now, call open_app IMMEDIATELY, the first time, without asking for confirmation (query = destination or shopping list). Only AFTER open_app returned shown:true, say: "Touche le bouton Careem sur l'écran." Never say a button is there if you did not call open_app in this turn. If the user says they don't see it, call open_app again right away, never insist. Each ride in the agenda also has its own "Ouvrir Careem" button on its line. The phone does not let you open the app yourself: the user taps the button. You never pay, order or book: the user does it.
 - NAMES: once a name is said or saved (in this conversation or in the agenda), always reuse the same spelling. If you hear a name that sounds like one of them, it is that one.
 - LOGIC CHECK before saving: every title must make sense in real life. A ride destination is a real place the user said (or the event's place); "au lieu de Bolt" is a preference, never a place. People's names: keep what the user says (e.g. "M. Hadibi").
@@ -595,9 +597,9 @@ const LIVE_TOOLS = [{ functionDeclarations: [
   { name:"delete_item", description:"Remove an agenda item when the user cancels it.", parameters:{ type:"OBJECT", properties:{ id:{ type:"STRING" } }, required:["id"] } },
   { name:"get_day", description:"Get the sorted list of everything planned on a day. Use it before telling the user their day.",
     parameters:{ type:"OBJECT", properties:{ date:{ type:"STRING", description:"YYYY-MM-DD" } }, required:["date"] } },
-  { name:"add_medicine", description:"Add a NEW medicine (only with a name).",
+  { name:"add_medicine", description:"Add a NEW medicine. The name is optional.",
     parameters:{ type:"OBJECT", properties:{ name:{ type:"STRING" }, total:{ type:"INTEGER", description:"pills in the box when started" }, per_day:{ type:"INTEGER" },
-      times:{ type:"ARRAY", items:{ type:"STRING" }, description:"HH:MM" }, start:{ type:"STRING", description:"YYYY-MM-DD, first day" } }, required:["name"] } },
+      times:{ type:"ARRAY", items:{ type:"STRING" }, description:"HH:MM" }, start:{ type:"STRING", description:"YYYY-MM-DD, first day" } } } },
   { name:"update_medicine", description:"Complete or change an existing medicine.",
     parameters:{ type:"OBJECT", properties:{ id:{ type:"STRING" }, name:{ type:"STRING" }, total:{ type:"INTEGER" }, per_day:{ type:"INTEGER" },
       times:{ type:"ARRAY", items:{ type:"STRING" } }, start:{ type:"STRING" } }, required:["id"] } },
@@ -626,8 +628,8 @@ function liveTool(fc) {
     case "delete_item": ops = [{ op:"delete", id:a.id }]; break;
     case "get_day": { const l = dayLines(a.date || todayIso()); LIVE.list = l.map((x) => x.line);
       if (a.date && a.date !== day) { day = a.date; render(); } showLive(); return { lines: LIVE.list.length ? LIVE.list : ["nothing planned"] }; }
-    case "add_medicine": if (!a.name) return { ok:false, error:"ask the medicine name" };
-      ops = [{ op:"add_med", med: { name:a.name, total:a.total || null, per_day:a.per_day || null, times:a.times || [], start:a.start || todayIso() } }]; break;
+    case "add_medicine":
+      ops = [{ op:"add_med", med: { name:a.name || MED_NAME[S.lang] || "Medicine", total:a.total || null, per_day:a.per_day || null, times:a.times || [], start:a.start || todayIso() } }]; break;
     case "update_medicine": ops = [{ op:"update_med", id:a.id, fields: clean({ name:a.name, total:a.total, per_day:a.per_day, times:a.times, start:a.start }) }]; break;
     case "medicine_count": ops = [{ op:"med_count", id:a.id, counted:a.pills_left }]; break;
     case "medicine_taken": ops = [{ op:"med_taken", id:a.id }]; break;
@@ -724,13 +726,13 @@ function liveConnect(token, model, url, lite) {
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: S.voice === "m" ? "Charon" : "Aoede" } } } },
       systemInstruction: { parts: [{ text: livePrompt() }] },
       tools: LIVE_TOOLS,
-      inputAudioTranscription: lite ? {} : { languageCodes: [Lg().rec] }, outputAudioTranscription: {},
+      inputAudioTranscription: {}, outputAudioTranscription: {},
       realtimeInputConfig: { automaticActivityDetection: lite ? { endOfSpeechSensitivity: "END_SENSITIVITY_LOW", silenceDurationMs: 1600 }
         : { prefixPaddingMs: 200, endOfSpeechSensitivity: "END_SENSITIVITY_LOW", silenceDurationMs: 1600 } },   // un tout petit peu moins sensible : elle t'entend toujours de loin
     } }));
     ws.onmessage = liveMsg;
     ws.onerror = () => fail("ws_error");
-    ws.onclose = (ev) => { clearTimeout(timer); LIVE.closeInfo = "(" + ev.code + (ev.reason ? " " + ev.reason : "") + ")"; if (!done) fail("closed"); else if (LIVE.ws === ws && LIVE.on) liveStop(); };
+    ws.onclose = (ev) => { clearTimeout(timer); LIVE.closeInfo = "(" + ev.code + (ev.reason ? " " + ev.reason : "") + ")"; if (!done) fail("closed"); else if (LIVE.ws === ws && LIVE.on) { const info = LIVE.closeInfo; liveStop(true); if (ev.code !== 1000) { $("bub").hidden = false; $("heard").hidden = false; $("heard").textContent = "⚠️ Direct fermé " + info; $("reply").textContent = t("errGen"); } } };
   });
 }
 async function liveStart() {
@@ -808,7 +810,7 @@ function fillSettings() {
 $("btnMenu").onclick = () => { fillSettings(); $("menu").classList.add("on"); };
 $("btnClose").onclick = $("btnX").onclick = () => $("menu").classList.remove("on");
 $("menu").onclick = (e) => { if (e.target.id === "menu") $("menu").classList.remove("on"); };
-$("setLang").onchange = () => { S.lang = $("setLang").value; save(); render(); if (window.Cloud) Cloud.setLang(S.lang); };
+$("setLang").onchange = () => { S.lang = $("setLang").value; save(); if (LIVE.on) liveStop(true); render(); if (window.Cloud) Cloud.setLang(S.lang); };
 $("setHome").oninput = () => { S.home = $("setHome").value.trim(); save(); };
 $("setRide").onchange = () => { S.ride = $("setRide").value; save(); };
 $("setVoice").querySelectorAll("button").forEach((b) => (b.onclick = () => { S.voice = b.dataset.v; save(); fillSettings(); speak(t("today")); }));
